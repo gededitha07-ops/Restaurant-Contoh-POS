@@ -3062,9 +3062,9 @@ document.getElementById('loginScreen').style.display='none';
 
 function applyRoleAccess(){
 
-    const role=sessionStorage.getItem('posRole');
+    const role = sessionStorage.getItem('posRole');
 
-    const cashierMenus=[
+    const cashierMenus = [
         'dashboard',
         'orders',
         'held',
@@ -3072,22 +3072,29 @@ function applyRoleAccess(){
         'printer'
     ];
 
-    document.querySelectorAll('nav button').forEach(button=>{
+    document.querySelectorAll('nav button').forEach(button => {
 
-        const action=button.getAttribute('onclick')||'';
-        const page=action.match(/showPage\('([^']+)'/);
+        const action = button.getAttribute('onclick') || '';
+        const match = action.match(/showPage\('([^']+)'/);
 
-        if(!page) return;
+        // Tombol Logout selalu ditampilkan
+        if(!match){
+            button.style.removeProperty('display');
+            return;
+        }
 
-        if(role==='Cashier'){
-            button.style.display=
-                cashierMenus.includes(page[1])?'block':'none';
+        const page = match[1];
+
+        if(role === 'Cashier' && !cashierMenus.includes(page)){
+            button.style.setProperty('display', 'none', 'important');
         }else{
-            button.style.display='block';
+            button.style.removeProperty('display');
         }
 
     });
 }
+
+
 
 function savePrinterSettings(){
     const settings = {
