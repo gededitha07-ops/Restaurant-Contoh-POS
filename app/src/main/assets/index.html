@@ -3059,19 +3059,34 @@ renderHeldOrders();
 document.getElementById('loginScreen').style.display='none';
 }
  
+
 function applyRoleAccess(){
-const role=sessionStorage.getItem('posRole');
 
-const ownerOnly=['products','categories','settings'];
+    const role=sessionStorage.getItem('posRole');
 
-document.querySelectorAll('nav button').forEach(button=>{
-const action=button.getAttribute('onclick')||'';
-const page=action.match(/showPage\('([^']+)'/);
+    const cashierMenus=[
+        'dashboard',
+        'orders',
+        'held',
+        'reports',
+        'printer'
+    ];
 
-if(page && ownerOnly.includes(page[1])){
-button.style.display=role==='Owner'?'block':'none';
-}
-});
+    document.querySelectorAll('nav button').forEach(button=>{
+
+        const action=button.getAttribute('onclick')||'';
+        const page=action.match(/showPage\('([^']+)'/);
+
+        if(!page) return;
+
+        if(role==='Cashier'){
+            button.style.display=
+                cashierMenus.includes(page[1])?'block':'none';
+        }else{
+            button.style.display='block';
+        }
+
+    });
 }
 
 function savePrinterSettings(){
