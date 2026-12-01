@@ -2357,17 +2357,28 @@ function printSalesReport(period){
 
     try {
 
-        if(window.AndroidPDF &&
-           typeof AndroidPDF.saveAsPdf === 'function'){
+        const pdfBridge =
+            window.AndroidPDF ||
+            (window.opener && window.opener.AndroidPDF);
 
-            AndroidPDF.saveAsPdf(
+        if(pdfBridge &&
+           typeof pdfBridge.saveAsPdf === 'function'){
+
+            const reportHtml =
+                '<!DOCTYPE html>' +
+                document.documentElement.outerHTML;
+
+            pdfBridge.saveAsPdf(
                 document.title,
-                '<!DOCTYPE html>' + document.documentElement.outerHTML
+                reportHtml
             );
 
         } else {
 
-            alert('Android PDF service is not available.');
+            alert(
+                'PDF service not found. ' +
+                'Please check Android WebView connection.'
+            );
 
         }
 
