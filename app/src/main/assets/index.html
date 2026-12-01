@@ -1952,11 +1952,13 @@ function completePayment(){
         }
     });
 
-    const lastBillNo = Number(
-    localStorage.getItem('lastBillNo') || 0
-);
+    
+const lastBillNo = getHighestBillNo();
 
 const newBillNo = lastBillNo + 1;
+
+localStorage.setItem('lastBillNo', String(newBillNo));
+
 
 localStorage.setItem('lastBillNo', newBillNo);
 
@@ -2925,6 +2927,20 @@ function handleRestoreJson(jsonText){
         transactions = backup.transactions;
         heldOrders = backup.heldOrders;
 
+        // Cari nomor Bill tertinggi dari backup
+        const highestTransactionBill = Math.max(
+            0,
+            ...transactions.map(transaction =>
+                getBillNumberValue(transaction.billNo)
+            )
+        );
+
+        const restoredLastBillNo = Math.max(
+            Number(backup.lastBillNo) || 0,
+            highestTransactionBill
+        );
+
+        // Simpan seluruh data
         localStorage.setItem(
             'restaurantProducts',
             JSON.stringify(products)
@@ -2950,6 +2966,12 @@ function handleRestoreJson(jsonText){
             JSON.stringify(backup.settings)
         );
 
+        // Pulihkan nomor Bill terakhir
+        localStorage.setItem(
+            'lastBillNo',
+            String(restoredLastBillNo)
+        );
+
         selectedCategory = 'All';
 
         renderCategories();
@@ -2958,12 +2980,18 @@ function handleRestoreJson(jsonText){
         loadSettings();
         updateDashboard();
 
-        alert('Backup restored successfully!');
+        alert(
+            'Backup restored successfully!\n' +
+            'Last Bill No: ' +
+            String(restoredLastBillNo).padStart(4,'0')
+        );
 
     }catch(error){
         alert('Restore error: ' + error.message);
     }
 }
+
+
 
     
 
