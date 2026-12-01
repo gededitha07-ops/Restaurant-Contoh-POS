@@ -2368,6 +2368,17 @@ function printSalesReport(period){
                     ${rows || '<tr><td colspan="10">No sales data available.</td></tr>'}
                 </tbody>
             </table>
+                    <script>
+                function saveReportAsPdf(){
+                    if(window.AndroidPDF &&
+                       typeof AndroidPDF.saveAsPdf === 'function'){
+                        AndroidPDF.saveAsPdf(document.title);
+                    }else{
+                        alert('Android PDF service is not available.');
+                    }
+                }
+            <\/script>
+
         </body>
         </html>
     `);
