@@ -1869,6 +1869,24 @@ function showPayment(){
 }
 
 
+function getBillNumberValue(value){
+    return Number(
+        String(value ?? '').replace(/\D/g, '')
+    ) || 0;
+}
+
+function getHighestBillNo(list = transactions){
+    const savedNumber = Number(
+        localStorage.getItem('lastBillNo') || 0
+    );
+
+    const transactionNumbers = list.map(transaction =>
+        getBillNumberValue(transaction.billNo)
+    );
+
+    return Math.max(savedNumber, 0, ...transactionNumbers);
+}
+
 
 function completePayment(){
     if(cart.length===0){
@@ -2841,16 +2859,19 @@ function backupData(){
         return;
     }
 
-    const backup = {
-        products: products,
-        categories: categories,
-        transactions: transactions,
-        heldOrders: heldOrders,
-        settings: JSON.parse(
-            localStorage.getItem('restaurantSettings') || '{}'
-        ),
-        backupDate: new Date().toISOString()
-    };
+    
+const backup = {
+    products: products,
+    categories: categories,
+    transactions: transactions,
+    heldOrders: heldOrders,
+    settings: JSON.parse(
+        localStorage.getItem('restaurantSettings') || '{}'
+    ),
+    lastBillNo: getHighestBillNo(),
+    backupDate: new Date().toISOString()
+};
+
 
     const data = JSON.stringify(backup, null, 2);
 
