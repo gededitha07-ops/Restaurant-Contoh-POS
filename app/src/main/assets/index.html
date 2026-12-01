@@ -2311,8 +2311,8 @@ function printSalesReport(period){
         <body>
 
             <div class="toolbar">
-                <button class="pdf" onclick="window.print()">
-                    Save as PDF
+                <button class="pdf" onclick="saveReportAsPdf()">
+                 Save as PDF
                 </button>
 
                 <button onclick="window.print()">
@@ -2368,15 +2368,12 @@ function printSalesReport(period){
                     ${rows || '<tr><td colspan="10">No sales data available.</td></tr>'}
                 </tbody>
             </table>
-
         </body>
         </html>
     `);
 
     reportWindow.document.close();
 }
-
-
 
 
 function printBluetoothSalesReport(period){
@@ -3501,6 +3498,17 @@ if(sessionStorage.getItem('posRole')){
 }
  
 </script>
+  <script>
+function saveReportAsPdf(){
+
+    if(window.AndroidPDF){
+        AndroidPDF.saveAsPdf(document.title);
+    }else{
+        alert('Android PDF service is not available.');
+    }
+
+}
+</script>  
 </body>
 </html>
 
