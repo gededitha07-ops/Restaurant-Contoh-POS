@@ -1,102 +1,134 @@
 package id.restaurantcontoh.pos;
 
-import android.content.Context;
-import android.print.PrintManager;
-import android.print.PrintDocumentAdapter;
-import android.webkit.WebView;
-import android.widget.FrameLayout;
-import android.view.ViewGroup;
-import android.os.Message;
-import android.content.Intent;
-import android.net.Uri;
-import android.webkit.ValueCallback;
 import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.Manifest;
 import android.os.Bundle;
 import android.os.Build;
-import android.Manifest;
-import android.content.pm.PackageManager;
-import android.bluetooth.BluetoothAdapter;
-import android.bluetooth.BluetoothDevice;
-import android.bluetooth.BluetoothSocket;
+import android.os.Message;
+import android.net.Uri;
 import android.webkit.WebView;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebViewClient;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.widget.FrameLayout;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothDevice;
+import android.bluetooth.BluetoothSocket;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.util.Base64;
-import java.io.ByteArrayOutputStream;
-import org.json.JSONArray;
-import org.json.JSONObject;
+import android.print.PrintManager;
+import android.print.PrintDocumentAdapter;
+import android.print.PrintAttributes;
 
+import java.io.ByteArrayOutputStream;
 import java.io.OutputStream;
 import java.io.InputStream;
 import java.util.Set;
 import java.util.UUID;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 public class MainActivity extends Activity {
 
     private WebView webView;
-    
-public class PdfBridge {
-
-    private WebView targetWebView;
-
-    public PdfBridge(WebView webView) {
-        this.targetWebView = webView;
-    }
-
-    @JavascriptInterface
-    public void saveAsPdf(String title) {
-
-        runOnUiThread(() -> {
-            try {
-                PrintManager printManager =
-                    (PrintManager) getSystemService(
-                        Context.PRINT_SERVICE
-                    );
-
-                PrintDocumentAdapter adapter =
-                    targetWebView.createPrintDocumentAdapter(title);
-
-                PrintAttributes attributes =
-                    new PrintAttributes.Builder()
-                        .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
-                        .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
-                        .setMinMargins(
-                            new PrintAttributes.Margins(250, 250, 250, 250)
-                        )
-                        .build();
-
-                printManager.print(
-                    title,
-                    adapter,
-                    attributes
-                );
-
-            } catch (Exception e) {
-                android.widget.Toast.makeText(
-                    MainActivity.this,
-                    "PDF error: " + e.getMessage(),
-                    android.widget.Toast.LENGTH_LONG
-                ).show();
-            }
-        });
-    }
-}
-
-    private FrameLayout webViewContainer;
     private WebView printWebView;
+    private FrameLayout webViewContainer;
+
     private ValueCallback<Uri[]> filePathCallback;
+
     private static final int FILE_CHOOSER_REQUEST_CODE = 101;
+    private static final int BACKUP_REQUEST_CODE = 102;
+    private static final int RESTORE_REQUEST_CODE = 103;
+    private static final int REQUEST_BLUETOOTH = 100;
+
     private BluetoothAdapter bluetoothAdapter;
     private BluetoothSocket bluetoothSocket;
     private OutputStream outputStream;
 
-    private static final int REQUEST_BLUETOOTH = 100;
+    private String backupJson = "";
+
     private static final UUID PRINTER_UUID =
         UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
+
+
+    // =====================================
+    // PDF BRIDGE
+    // =====================================
+
+    public class PdfBridge {
+
+        private final WebView targetWebView;
+
+        public PdfBridge(WebView webView) {
+            this.targetWebView = webView;
+        }
+
+        @JavascriptInterface
+        public void saveAsPdf(String title) {
+
+            runOnUiThread(() -> {
+                try {
+
+                    PrintManager printManager =
+                        (PrintManager) getSystemService(
+                            Context.PRINT_SERVICE
+                        );
+
+                    String documentTitle =
+                        (title == null || title.trim().isEmpty())
+                        ? "Sales Report"
+                        : title;
+
+                    PrintDocumentAdapter adapter =
+                        targetWebView.createPrintDocumentAdapter(
+                            documentTitle
+                        );
+
+                    PrintAttributes attributes =
+                        new PrintAttributes.Builder()
+                            .setMediaSize(
+                                PrintAttributes.MediaSize.ISO_A4
+                            )
+                            .setColorMode(
+                                PrintAttributes.COLOR_MODE_COLOR
+                            )
+                            .setMinMargins(
+                                new PrintAttributes.Margins(
+                                    250, 250, 250, 250
+                                )
+                            )
+                            .build();
+
+                    printManager.print(
+                        documentTitle,
+                        adapter,
+                        attributes
+                    );
+
+                } catch (Exception e) {
+
+                    android.widget.Toast.makeText(
+                        MainActivity.this,
+                        "PDF error: " + e.getMessage(),
+                        android.widget.Toast.LENGTH_LONG
+                    ).show();
+
+                }
+            });
+        }
+    }
+
+
+    // =====================================
+    // ON CREATE
+    // =====================================
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -106,136 +138,226 @@ public class PdfBridge {
 
         webView = new WebView(this);
 
-webViewContainer = new FrameLayout(this);
+        webViewContainer = new FrameLayout(this);
 
-webViewContainer.addView(
-    webView,
-    new FrameLayout.LayoutParams(
-        FrameLayout.LayoutParams.MATCH_PARENT,
-        FrameLayout.LayoutParams.MATCH_PARENT
-    )
-);
+        webViewContainer.addView(
+            webView,
+            new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        );
 
-setContentView(webViewContainer);
+        setContentView(webViewContainer);
+
+
+        // MAIN WEBVIEW SETTINGS
 
         WebSettings settings = webView.getSettings();
+
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(true);
         settings.setJavaScriptCanOpenWindowsAutomatically(true);
         settings.setSupportMultipleWindows(true);
 
-        webView.addJavascriptInterface(new PrinterBridge(), "AndroidPrinter");
+
+        // JAVASCRIPT BRIDGES
+
         webView.addJavascriptInterface(
-    new PdfBridge(webView),
-    "AndroidPDF"
-);
-        webView.addJavascriptInterface(new BackupBridge(), "Android");
+            new PrinterBridge(),
+            "AndroidPrinter"
+        );
+
         webView.addJavascriptInterface(
-    new RestoreBridge(),
-    "AndroidRestore"
-);
+            new PdfBridge(webView),
+            "AndroidPDF"
+        );
+
+        webView.addJavascriptInterface(
+            new BackupBridge(),
+            "Android"
+        );
+
+        webView.addJavascriptInterface(
+            new RestoreBridge(),
+            "AndroidRestore"
+        );
+
 
         webView.setWebViewClient(new WebViewClient());
-webView.setWebChromeClient(new WebChromeClient() {
-    @Override
-    public boolean onShowFileChooser(
-            WebView webView,
-            ValueCallback<Uri[]> filePathCallback,
-            FileChooserParams fileChooserParams) {
 
-        if (MainActivity.this.filePathCallback != null) {
-            MainActivity.this.filePathCallback.onReceiveValue(null);
-        }
 
-        MainActivity.this.filePathCallback = filePathCallback;
+        // =====================================
+        // WEB CHROME CLIENT
+        // =====================================
 
-        try {
-            Intent intent = fileChooserParams.createIntent();
-            startActivityForResult(intent, FILE_CHOOSER_REQUEST_CODE);
-            return true;
-        } catch (Exception e) {
-            MainActivity.this.filePathCallback = null;
-            return false;
-        }
-    }
-    @Override
-public boolean onCreateWindow(
-        WebView view,
-        boolean isDialog,
-        boolean isUserGesture,
-        Message resultMsg) {
+        webView.setWebChromeClient(new WebChromeClient() {
 
-    printWebView = new WebView(MainActivity.this);
-    printWebView.addJavascriptInterface(
-    new PdfBridge(printWebView),
-    "AndroidPDF"
-);
+            @Override
+            public boolean onShowFileChooser(
+                    WebView webView,
+                    ValueCallback<Uri[]> filePathCallback,
+                    FileChooserParams fileChooserParams) {
 
-    WebSettings printSettings = printWebView.getSettings();
-    printSettings.setJavaScriptEnabled(true);
-    printSettings.setDomStorageEnabled(true);
-    printSettings.setAllowFileAccess(true);
+                if (MainActivity.this.filePathCallback != null) {
+                    MainActivity.this.filePathCallback
+                        .onReceiveValue(null);
+                }
 
-    printWebView.setWebViewClient(new WebViewClient());
+                MainActivity.this.filePathCallback =
+                    filePathCallback;
 
-    printWebView.setWebChromeClient(new WebChromeClient() {
-        @Override
-        public void onCloseWindow(WebView window) {
-            webViewContainer.removeView(window);
-            window.destroy();
-            printWebView = null;
-        }
-    });
+                try {
 
-    webViewContainer.addView(
-        printWebView,
-        new FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT,
-            FrameLayout.LayoutParams.MATCH_PARENT
-        )
-    );
+                    Intent intent =
+                        fileChooserParams.createIntent();
 
-    WebView.WebViewTransport transport =
-        (WebView.WebViewTransport) resultMsg.obj;
+                    startActivityForResult(
+                        intent,
+                        FILE_CHOOSER_REQUEST_CODE
+                    );
 
-    transport.setWebView(printWebView);
-    resultMsg.sendToTarget();
+                    return true;
 
-    return true;
-}
-});
+                } catch (Exception e) {
 
-webView.loadUrl("file:///android_asset/index.html");
+                    MainActivity.this.filePathCallback = null;
+
+                    return false;
+                }
+            }
+
+
+            // =====================================
+            // REPORT POPUP WEBVIEW
+            // =====================================
+
+            @Override
+            public boolean onCreateWindow(
+                    WebView view,
+                    boolean isDialog,
+                    boolean isUserGesture,
+                    Message resultMsg) {
+
+                printWebView = new WebView(MainActivity.this);
+
+                WebSettings printSettings =
+                    printWebView.getSettings();
+
+                printSettings.setJavaScriptEnabled(true);
+                printSettings.setDomStorageEnabled(true);
+                printSettings.setAllowFileAccess(true);
+
+
+                // PDF BRIDGE FOR REPORT WINDOW
+
+                printWebView.addJavascriptInterface(
+                    new PdfBridge(printWebView),
+                    "AndroidPDF"
+                );
+
+
+                printWebView.setWebViewClient(
+                    new WebViewClient()
+                );
+
+
+                printWebView.setWebChromeClient(
+                    new WebChromeClient() {
+
+                        @Override
+                        public void onCloseWindow(WebView window) {
+
+                            webViewContainer.removeView(window);
+
+                            window.destroy();
+
+                            printWebView = null;
+                        }
+                    }
+                );
+
+
+                webViewContainer.addView(
+                    printWebView,
+                    new FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.MATCH_PARENT
+                    )
+                );
+
+
+                WebView.WebViewTransport transport =
+                    (WebView.WebViewTransport) resultMsg.obj;
+
+                transport.setWebView(printWebView);
+
+                resultMsg.sendToTarget();
+
+                return true;
+            }
+        });
+
+
+        // LOAD POS
+
+        webView.loadUrl(
+            "file:///android_asset/index.html"
+        );
+
         requestBluetoothPermission();
     }
 
-    private void requestBluetoothPermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            if (checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
-                    != PackageManager.PERMISSION_GRANTED) {
 
-                requestPermissions(new String[]{
-                    Manifest.permission.BLUETOOTH_CONNECT,
-                    Manifest.permission.BLUETOOTH_SCAN
-                }, REQUEST_BLUETOOTH);
+    // =====================================
+    // BLUETOOTH PERMISSION
+    // =====================================
+
+    private void requestBluetoothPermission() {
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+
+            if (checkSelfPermission(
+                    Manifest.permission.BLUETOOTH_CONNECT
+                ) != PackageManager.PERMISSION_GRANTED) {
+
+                requestPermissions(
+                    new String[]{
+                        Manifest.permission.BLUETOOTH_CONNECT,
+                        Manifest.permission.BLUETOOTH_SCAN
+                    },
+                    REQUEST_BLUETOOTH
+                );
             }
         }
     }
 
+
     private boolean hasBluetoothPermission() {
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            return checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
-                    == PackageManager.PERMISSION_GRANTED;
+
+            return checkSelfPermission(
+                Manifest.permission.BLUETOOTH_CONNECT
+            ) == PackageManager.PERMISSION_GRANTED;
         }
+
         return true;
     }
+
+
+    // =====================================
+    // BLUETOOTH PRINTER BRIDGE
+    // =====================================
 
     public class PrinterBridge {
 
         @JavascriptInterface
         public String getPairedPrinters() {
+
             try {
+
                 if (bluetoothAdapter == null) {
                     return "ERROR: Bluetooth is not supported.";
                 }
@@ -250,22 +372,29 @@ webView.loadUrl("file:///android_asset/index.html");
                 JSONArray list = new JSONArray();
 
                 for (BluetoothDevice device : devices) {
+
                     JSONObject item = new JSONObject();
+
                     item.put("name", device.getName());
                     item.put("address", device.getAddress());
+
                     list.put(item);
                 }
 
                 return list.toString();
 
             } catch (Exception e) {
+
                 return "ERROR: " + e.getMessage();
             }
         }
 
+
         @JavascriptInterface
         public String connect(String address) {
+
             try {
+
                 if (bluetoothAdapter == null) {
                     return "ERROR: Bluetooth is not supported.";
                 }
@@ -277,26 +406,36 @@ webView.loadUrl("file:///android_asset/index.html");
                 BluetoothDevice device =
                     bluetoothAdapter.getRemoteDevice(address);
 
-                bluetoothSocket = device.createRfcommSocketToServiceRecord(
-                    PRINTER_UUID
-                );
+                bluetoothSocket =
+                    device.createRfcommSocketToServiceRecord(
+                        PRINTER_UUID
+                    );
 
                 bluetoothSocket.connect();
-                outputStream = bluetoothSocket.getOutputStream();
+
+                outputStream =
+                    bluetoothSocket.getOutputStream();
 
                 return "CONNECTED";
 
             } catch (Exception e) {
+
                 closePrinter();
+
                 return "ERROR: " + e.getMessage();
             }
         }
 
+
         @JavascriptInterface
         public String print(String data) {
+
             try {
-                if (outputStream == null || bluetoothSocket == null
-                        || !bluetoothSocket.isConnected()) {
+
+                if (outputStream == null ||
+                    bluetoothSocket == null ||
+                    !bluetoothSocket.isConnected()) {
+
                     return "ERROR: Printer is not connected.";
                 }
 
@@ -306,76 +445,127 @@ webView.loadUrl("file:///android_asset/index.html");
                 return "PRINTED";
 
             } catch (Exception e) {
+
                 return "ERROR: " + e.getMessage();
             }
         }
-                @JavascriptInterface
-        public String printLogo(String imageData, int paperWidth) {
+
+
+        // =====================================
+        // PRINT LOGO
+        // =====================================
+
+        @JavascriptInterface
+        public String printLogo(
+                String imageData,
+                int paperWidth) {
+
             try {
-                if (outputStream == null || bluetoothSocket == null
-                        || !bluetoothSocket.isConnected()) {
+
+                if (outputStream == null ||
+                    bluetoothSocket == null ||
+                    !bluetoothSocket.isConnected()) {
+
                     return "ERROR: Printer is not connected.";
                 }
 
                 String base64 = imageData;
 
                 if (base64.contains(",")) {
-                    base64 = base64.substring(base64.indexOf(",") + 1);
+
+                    base64 = base64.substring(
+                        base64.indexOf(",") + 1
+                    );
                 }
 
                 byte[] imageBytes = Base64.decode(
-                    base64, Base64.DEFAULT
+                    base64,
+                    Base64.DEFAULT
                 );
 
                 Bitmap bitmap = BitmapFactory.decodeByteArray(
-                    imageBytes, 0, imageBytes.length
+                    imageBytes,
+                    0,
+                    imageBytes.length
                 );
 
                 if (bitmap == null) {
                     return "ERROR: Invalid logo image.";
                 }
 
-                int maxWidth = paperWidth == 58 ? 384 : 576;
-                int height = Math.max(1,
-                    bitmap.getHeight() * maxWidth / bitmap.getWidth());
+                int maxWidth =
+                    paperWidth == 58 ? 384 : 576;
+
+                int height = Math.max(
+                    1,
+                    bitmap.getHeight() * maxWidth /
+                    bitmap.getWidth()
+                );
 
                 Bitmap resized = Bitmap.createScaledBitmap(
-                    bitmap, maxWidth, height, true
+                    bitmap,
+                    maxWidth,
+                    height,
+                    true
                 );
 
                 int widthBytes = (maxWidth + 7) / 8;
 
-                outputStream.write(new byte[]{
-                    0x1B, 0x61, 0x01
-                });
 
-                outputStream.write(new byte[]{
-                    0x1D, 0x76, 0x30, 0x00,
-                    (byte)(widthBytes & 0xFF),
-                    (byte)((widthBytes >> 8) & 0xFF),
-                    (byte)(height & 0xFF),
-                    (byte)((height >> 8) & 0xFF)
-                });
+                outputStream.write(
+                    new byte[]{
+                        0x1B, 0x61, 0x01
+                    }
+                );
+
+
+                outputStream.write(
+                    new byte[]{
+                        0x1D, 0x76, 0x30, 0x00,
+                        (byte)(widthBytes & 0xFF),
+                        (byte)((widthBytes >> 8) & 0xFF),
+                        (byte)(height & 0xFF),
+                        (byte)((height >> 8) & 0xFF)
+                    }
+                );
+
 
                 for (int y = 0; y < height; y++) {
-                    for (int xByte = 0; xByte < widthBytes; xByte++) {
+
+                    for (int xByte = 0;
+                         xByte < widthBytes;
+                         xByte++) {
+
                         int value = 0;
 
                         for (int bit = 0; bit < 8; bit++) {
+
                             int x = xByte * 8 + bit;
 
                             if (x < maxWidth) {
-                                int pixel = resized.getPixel(x, y);
 
-                                int alpha = (pixel >> 24) & 0xFF;
-                                int red = (pixel >> 16) & 0xFF;
-                                int green = (pixel >> 8) & 0xFF;
-                                int blue = pixel & 0xFF;
+                                int pixel =
+                                    resized.getPixel(x, y);
 
-                                int gray = (red * 299 +
-                                    green * 587 + blue * 114) / 1000;
+                                int alpha =
+                                    (pixel >> 24) & 0xFF;
+
+                                int red =
+                                    (pixel >> 16) & 0xFF;
+
+                                int green =
+                                    (pixel >> 8) & 0xFF;
+
+                                int blue =
+                                    pixel & 0xFF;
+
+                                int gray =
+                                    (red * 299 +
+                                     green * 587 +
+                                     blue * 114) / 1000;
 
                                 if (alpha >= 128 && gray < 160) {
+
                                     value |= (0x80 >> bit);
                                 }
                             }
@@ -385,7 +575,11 @@ webView.loadUrl("file:///android_asset/index.html");
                     }
                 }
 
-                outputStream.write(new byte[]{0x0A, 0x0A});
+
+                outputStream.write(
+                    new byte[]{0x0A, 0x0A}
+                );
+
                 outputStream.flush();
 
                 resized.recycle();
@@ -394,191 +588,302 @@ webView.loadUrl("file:///android_asset/index.html");
                 return "PRINTED";
 
             } catch (Exception e) {
+
                 return "ERROR: " + e.getMessage();
             }
         }
+
 
         @JavascriptInterface
         public void disconnect() {
             closePrinter();
         }
     }
-private static final int BACKUP_REQUEST_CODE = 102;
 
-public class BackupBridge {
 
-    @JavascriptInterface
-    public void backupData(String json) {
-        runOnUiThread(() -> {
-            Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-            intent.addCategory(Intent.CATEGORY_OPENABLE);
-            intent.setType("application/json");
-            intent.putExtra(
-                Intent.EXTRA_TITLE,
-                "Restaurant-Contoh-Backup.json"
-            );
+    // =====================================
+    // BACKUP BRIDGE
+    // =====================================
 
-            backupJson = json;
+    public class BackupBridge {
 
-            startActivityForResult(intent, BACKUP_REQUEST_CODE);
-        });
+        @JavascriptInterface
+        public void backupData(String json) {
+
+            runOnUiThread(() -> {
+
+                Intent intent =
+                    new Intent(Intent.ACTION_CREATE_DOCUMENT);
+
+                intent.addCategory(
+                    Intent.CATEGORY_OPENABLE
+                );
+
+                intent.setType("application/json");
+
+                intent.putExtra(
+                    Intent.EXTRA_TITLE,
+                    "Restaurant-Contoh-Backup.json"
+                );
+
+                backupJson = json;
+
+                startActivityForResult(
+                    intent,
+                    BACKUP_REQUEST_CODE
+                );
+            });
+        }
     }
-}
 
-private String backupJson = "";
-   private static final int RESTORE_REQUEST_CODE = 103;
-    
-public class RestoreBridge {
 
-    @JavascriptInterface
-    public void openRestorePicker() {
-        runOnUiThread(() -> {
-            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-            intent.addCategory(Intent.CATEGORY_OPENABLE);
-            intent.setType("application/json");
+    // =====================================
+    // RESTORE BRIDGE
+    // =====================================
 
-            startActivityForResult(
-                intent,
-                RESTORE_REQUEST_CODE
-            );
-        });
+    public class RestoreBridge {
+
+        @JavascriptInterface
+        public void openRestorePicker() {
+
+            runOnUiThread(() -> {
+
+                Intent intent =
+                    new Intent(Intent.ACTION_OPEN_DOCUMENT);
+
+                intent.addCategory(
+                    Intent.CATEGORY_OPENABLE
+                );
+
+                intent.setType("application/json");
+
+                startActivityForResult(
+                    intent,
+                    RESTORE_REQUEST_CODE
+                );
+            });
+        }
     }
-} 
+
+
+    // =====================================
+    // CLOSE BLUETOOTH PRINTER
+    // =====================================
+
     private void closePrinter() {
-        try {
-            if (outputStream != null) outputStream.close();
-        } catch (Exception ignored) {}
 
         try {
-            if (bluetoothSocket != null) bluetoothSocket.close();
+
+            if (outputStream != null) {
+                outputStream.close();
+            }
+
         } catch (Exception ignored) {}
+
+
+        try {
+
+            if (bluetoothSocket != null) {
+                bluetoothSocket.close();
+            }
+
+        } catch (Exception ignored) {}
+
 
         outputStream = null;
         bluetoothSocket = null;
     }
-@Override
-protected void onActivityResult(
-        int requestCode, int resultCode, Intent data) {
 
-    super.onActivityResult(requestCode, resultCode, data);
-    if (requestCode == BACKUP_REQUEST_CODE) {
 
-    if (resultCode == RESULT_OK && data != null
-            && data.getData() != null) {
+    // =====================================
+    // ACTIVITY RESULT
+    // =====================================
 
-        try {
-            OutputStream stream =
-                getContentResolver().openOutputStream(data.getData());
+    @Override
+    protected void onActivityResult(
+            int requestCode,
+            int resultCode,
+            Intent data) {
 
-            if (stream != null) {
-                stream.write(backupJson.getBytes("UTF-8"));
-                stream.close();
+        super.onActivityResult(
+            requestCode,
+            resultCode,
+            data
+        );
 
-                android.widget.Toast.makeText(
-                    MainActivity.this,
-                    "Backup saved successfully!",
-                    android.widget.Toast.LENGTH_LONG
-                ).show();
-            }
 
-        } catch (Exception e) {
-            android.widget.Toast.makeText(
-                MainActivity.this,
-                "Backup failed: " + e.getMessage(),
-                android.widget.Toast.LENGTH_LONG
-            ).show();
-        }
-    }
+        // BACKUP
 
-    backupJson = "";
-    return;
-}
-   
-if (requestCode == RESTORE_REQUEST_CODE) {
+        if (requestCode == BACKUP_REQUEST_CODE) {
 
-    if (resultCode == RESULT_OK && data != null
-            && data.getData() != null) {
+            if (resultCode == RESULT_OK &&
+                data != null &&
+                data.getData() != null) {
 
-        try {
-            InputStream inputStream =
-                getContentResolver().openInputStream(data.getData());
+                try {
 
-            ByteArrayOutputStream buffer =
-                new ByteArrayOutputStream();
+                    OutputStream stream =
+                        getContentResolver().openOutputStream(
+                            data.getData()
+                        );
 
-            byte[] bytes = new byte[4096];
-            int length;
+                    if (stream != null) {
 
-            if (inputStream != null) {
-                while ((length = inputStream.read(bytes)) != -1) {
-                    buffer.write(bytes, 0, length);
+                        stream.write(
+                            backupJson.getBytes("UTF-8")
+                        );
+
+                        stream.close();
+
+                        android.widget.Toast.makeText(
+                            MainActivity.this,
+                            "Backup saved successfully!",
+                            android.widget.Toast.LENGTH_LONG
+                        ).show();
+                    }
+
+                } catch (Exception e) {
+
+                    android.widget.Toast.makeText(
+                        MainActivity.this,
+                        "Backup failed: " + e.getMessage(),
+                        android.widget.Toast.LENGTH_LONG
+                    ).show();
                 }
-                inputStream.close();
             }
 
-            String json = buffer.toString("UTF-8");
+            backupJson = "";
 
-            webView.evaluateJavascript(
-                "handleRestoreJson(" +
-                JSONObject.quote(json) + ");",
-                null
-            );
+            return;
+        }
 
-        } catch (Exception e) {
-            android.widget.Toast.makeText(
-                MainActivity.this,
-                "Restore failed: " + e.getMessage(),
-                android.widget.Toast.LENGTH_LONG
-            ).show();
+
+        // RESTORE
+
+        if (requestCode == RESTORE_REQUEST_CODE) {
+
+            if (resultCode == RESULT_OK &&
+                data != null &&
+                data.getData() != null) {
+
+                try {
+
+                    InputStream inputStream =
+                        getContentResolver().openInputStream(
+                            data.getData()
+                        );
+
+                    ByteArrayOutputStream buffer =
+                        new ByteArrayOutputStream();
+
+                    byte[] bytes = new byte[4096];
+
+                    int length;
+
+                    if (inputStream != null) {
+
+                        while ((length =
+                            inputStream.read(bytes)) != -1) {
+
+                            buffer.write(bytes, 0, length);
+                        }
+
+                        inputStream.close();
+                    }
+
+                    String json =
+                        buffer.toString("UTF-8");
+
+                    webView.evaluateJavascript(
+                        "handleRestoreJson(" +
+                        JSONObject.quote(json) +
+                        ");",
+                        null
+                    );
+
+                } catch (Exception e) {
+
+                    android.widget.Toast.makeText(
+                        MainActivity.this,
+                        "Restore failed: " + e.getMessage(),
+                        android.widget.Toast.LENGTH_LONG
+                    ).show();
+                }
+            }
+
+            return;
+        }
+
+
+        // FILE CHOOSER
+
+        if (requestCode == FILE_CHOOSER_REQUEST_CODE) {
+
+            if (filePathCallback != null) {
+
+                Uri[] results = null;
+
+                if (resultCode == RESULT_OK &&
+                    data != null) {
+
+                    Uri selectedUri = data.getData();
+
+                    if (selectedUri != null) {
+                        results = new Uri[]{selectedUri};
+                    }
+                }
+
+                filePathCallback.onReceiveValue(results);
+
+                filePathCallback = null;
+            }
         }
     }
 
-    return;
-}
 
-    if (requestCode == FILE_CHOOSER_REQUEST_CODE) {
-    if (filePathCallback != null) {
+    // =====================================
+    // ON DESTROY
+    // =====================================
 
-        Uri[] results = null;
-
-        if (resultCode == RESULT_OK && data != null) {
-            Uri selectedUri = data.getData();
-
-            if (selectedUri != null) {
-                results = new Uri[]{selectedUri};
-            }
-        }
-
-        filePathCallback.onReceiveValue(results);
-        filePathCallback = null;
-    }
-}
-}
     @Override
     protected void onDestroy() {
+
         closePrinter();
+
         super.onDestroy();
     }
 
-  @Override
-public void onBackPressed() {
 
-    // Jika jendela cetak sedang terbuka
-    if (printWebView != null) {
+    // =====================================
+    // BACK BUTTON
+    // =====================================
 
-        webViewContainer.removeView(printWebView);
-        printWebView.destroy();
-        printWebView = null;
+    @Override
+    public void onBackPressed() {
 
-        return;
+        // Close report window if it is open
+
+        if (printWebView != null) {
+
+            webViewContainer.removeView(printWebView);
+
+            printWebView.destroy();
+
+            printWebView = null;
+
+            return;
+        }
+
+
+        // Go back if main WebView has history
+
+        if (webView != null && webView.canGoBack()) {
+
+            webView.goBack();
+
+            return;
+        }
+
+        // Do not close application automatically
     }
-
-    // Jika halaman utama memiliki riwayat
-    if (webView != null && webView.canGoBack()) {
-        webView.goBack();
-        return;
-    }
-
-    // Jangan tutup aplikasi
-} 
 }
