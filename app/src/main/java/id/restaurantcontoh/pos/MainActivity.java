@@ -1,5 +1,9 @@
 package id.restaurantcontoh.pos;
 
+import android.content.Context;
+import android.print.PrintManager;
+import android.print.PrintDocumentAdapter;
+import android.webkit.WebView;
 import android.widget.FrameLayout;
 import android.view.ViewGroup;
 import android.os.Message;
@@ -34,6 +38,54 @@ import java.util.UUID;
 public class MainActivity extends Activity {
 
     private WebView webView;
+    
+public class PdfBridge {
+
+    private WebView targetWebView;
+
+    public PdfBridge(WebView webView) {
+        this.targetWebView = webView;
+    }
+
+    @JavascriptInterface
+    public void saveAsPdf(String title) {
+
+        runOnUiThread(() -> {
+            try {
+                PrintManager printManager =
+                    (PrintManager) getSystemService(
+                        Context.PRINT_SERVICE
+                    );
+
+                PrintDocumentAdapter adapter =
+                    targetWebView.createPrintDocumentAdapter(title);
+
+                PrintAttributes attributes =
+                    new PrintAttributes.Builder()
+                        .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                        .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
+                        .setMinMargins(
+                            new PrintAttributes.Margins(250, 250, 250, 250)
+                        )
+                        .build();
+
+                printManager.print(
+                    title,
+                    adapter,
+                    attributes
+                );
+
+            } catch (Exception e) {
+                android.widget.Toast.makeText(
+                    MainActivity.this,
+                    "PDF error: " + e.getMessage(),
+                    android.widget.Toast.LENGTH_LONG
+                ).show();
+            }
+        });
+    }
+}
+
     private FrameLayout webViewContainer;
     private WebView printWebView;
     private ValueCallback<Uri[]> filePathCallback;
@@ -74,6 +126,10 @@ setContentView(webViewContainer);
         settings.setSupportMultipleWindows(true);
 
         webView.addJavascriptInterface(new PrinterBridge(), "AndroidPrinter");
+        webView.addJavascriptInterface(
+    new PdfBridge(webView),
+    "AndroidPDF"
+);
         webView.addJavascriptInterface(new BackupBridge(), "Android");
         webView.addJavascriptInterface(
     new RestoreBridge(),
@@ -111,6 +167,10 @@ public boolean onCreateWindow(
         Message resultMsg) {
 
     printWebView = new WebView(MainActivity.this);
+    printWebView.addJavascriptInterface(
+    new PdfBridge(printWebView),
+    "AndroidPDF"
+);
 
     WebSettings printSettings = printWebView.getSettings();
     printSettings.setJavaScriptEnabled(true);
