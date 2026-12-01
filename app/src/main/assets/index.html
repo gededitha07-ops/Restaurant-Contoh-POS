@@ -2357,11 +2357,10 @@ function printSalesReport(period){
 
     try {
 
-        if(window.opener &&
-           window.opener.AndroidPDF &&
-           typeof window.opener.AndroidPDF.saveAsPdf === 'function'){
+        if(window.AndroidPDF &&
+           typeof AndroidPDF.saveAsPdf === 'function'){
 
-            window.opener.AndroidPDF.saveAsPdf(
+            AndroidPDF.saveAsPdf(
                 document.title,
                 '<!DOCTYPE html>' + document.documentElement.outerHTML
             );
