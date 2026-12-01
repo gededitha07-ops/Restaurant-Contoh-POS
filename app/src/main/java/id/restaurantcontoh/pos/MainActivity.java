@@ -207,14 +207,14 @@ public class MainActivity extends Activity {
         );
 
         webView.addJavascriptInterface(
-            new PdfBridge(webView),
-            "AndroidPDF"
-        );
+    new PdfBridge(),
+    "AndroidPDF"
+);
 
-        webView.addJavascriptInterface(
-            new PdfBridge(),
-            "AndroidPDF"
-        );
+webView.addJavascriptInterface(
+    new BackupBridge(),
+    "Android"
+);
 
         webView.addJavascriptInterface(
             new RestoreBridge(),
@@ -289,10 +289,10 @@ public class MainActivity extends Activity {
 
                 // PDF BRIDGE FOR REPORT WINDOW
 
-                printWebView.addJavascriptInterface(
-                    new PdfBridge(printWebView),
-                    "AndroidPDF"
-                );
+               printWebView.addJavascriptInterface(
+    new PdfBridge(),
+    "AndroidPDF"
+); 
 
 
                 printWebView.setWebViewClient(
