@@ -731,6 +731,89 @@ button:focus-visible{
     }
 }
  
+/* RESTAURANT PHOTO BACKGROUNDS */
+
+/* TOP BAR */
+header{
+    background:
+        linear-gradient(
+            90deg,
+            rgba(10,18,32,.94),
+            rgba(10,18,32,.48)
+        ),
+        url('topbar-food.jpg') center 45% / cover no-repeat;
+
+    border-bottom:2px solid var(--gold);
+}
+
+header h2{
+    color:#ffffff;
+}
+
+/* SIDEBAR */
+nav{
+    background:
+        linear-gradient(
+            rgba(10,20,38,.88),
+            rgba(10,20,38,.94)
+        ),
+        url('sidebar-food.jpg') center / cover no-repeat;
+
+    border-right:1px solid var(--gold);
+}
+
+.sidebar-brand{
+    border-bottom:1px solid rgba(229,207,158,.35);
+}
+
+nav button{
+    color:#f1f3f7;
+}
+
+nav button:hover{
+    background:rgba(255,255,255,.13);
+    color:#ffffff;
+}
+
+nav button.active{
+    background:linear-gradient(
+        110deg,
+        #b89559,
+        #d1b47f
+    );
+    color:#ffffff;
+}
+
+/* LOGIN BACKGROUND */
+#loginScreen{
+    background:
+        linear-gradient(
+            rgba(8,17,31,.58),
+            rgba(8,17,31,.70)
+        ),
+        url('login-background.jpg') center / cover no-repeat !important;
+}
+
+/* LOGIN CARD */
+.login-card{
+    background:rgba(255,255,255,.96);
+    border:1px solid var(--gold);
+    backdrop-filter:blur(8px);
+}
+
+/* MOBILE */
+@media(max-width:600px){
+
+    header{
+        background-position:center;
+    }
+
+    nav{
+        background-position:center;
+    }
+
+}
+
 </style>
 </head>
 
