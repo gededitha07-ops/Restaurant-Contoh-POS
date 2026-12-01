@@ -58,58 +58,95 @@ public class MainActivity extends Activity {
         UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
 
 
+   
     // =====================================
     // PDF BRIDGE
     // =====================================
 
     public class PdfBridge {
 
-        private final WebView targetWebView;
-
-        public PdfBridge(WebView webView) {
-            this.targetWebView = webView;
-        }
-
         @JavascriptInterface
-        public void saveAsPdf(String title) {
+        public void saveAsPdf(String title, String html) {
 
             runOnUiThread(() -> {
                 try {
+
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.KITKAT) {
+                        android.widget.Toast.makeText(
+                            MainActivity.this,
+                            "PDF requires Android 4.4 or newer.",
+                            android.widget.Toast.LENGTH_LONG
+                        ).show();
+                        return;
+                    }
 
                     PrintManager printManager =
                         (PrintManager) getSystemService(
                             Context.PRINT_SERVICE
                         );
 
+                    if (printManager == null) {
+                        throw new Exception("Print service is unavailable.");
+                    }
+
                     String documentTitle =
                         (title == null || title.trim().isEmpty())
                         ? "Sales Report"
                         : title;
 
-                    PrintDocumentAdapter adapter =
-                        targetWebView.createPrintDocumentAdapter(
-                            documentTitle
-                        );
+                    WebView pdfWebView = new WebView(MainActivity.this);
 
-                    PrintAttributes attributes =
-                        new PrintAttributes.Builder()
-                            .setMediaSize(
-                                PrintAttributes.MediaSize.ISO_A4
-                            )
-                            .setColorMode(
-                                PrintAttributes.COLOR_MODE_COLOR
-                            )
-                            .setMinMargins(
-                                new PrintAttributes.Margins(
-                                    250, 250, 250, 250
-                                )
-                            )
-                            .build();
+                    WebSettings pdfSettings =
+                        pdfWebView.getSettings();
 
-                    printManager.print(
-                        documentTitle,
-                        adapter,
-                        attributes
+                    pdfSettings.setJavaScriptEnabled(true);
+                    pdfSettings.setDomStorageEnabled(true);
+                    pdfSettings.setAllowFileAccess(true);
+
+                    pdfWebView.setWebViewClient(new WebViewClient() {
+
+                        @Override
+                        public void onPageFinished(
+                                WebView view,
+                                String url) {
+
+                            PrintDocumentAdapter adapter =
+                                view.createPrintDocumentAdapter(
+                                    documentTitle
+                                );
+
+                            PrintAttributes attributes =
+                                new PrintAttributes.Builder()
+                                    .setMediaSize(
+                                        PrintAttributes.MediaSize.ISO_A4
+                                    )
+                                    .setColorMode(
+                                        PrintAttributes.COLOR_MODE_COLOR
+                                    )
+                                    .setMinMargins(
+                                        new PrintAttributes.Margins(
+                                            250, 250, 250, 250
+                                        )
+                                    )
+                                    .build();
+
+                            printManager.print(
+                                documentTitle,
+                                adapter,
+                                attributes
+                            );
+                        }
+                    });
+
+                    String reportHtml =
+                        html == null ? "" : html;
+
+                    pdfWebView.loadDataWithBaseURL(
+                        "file:///android_asset/",
+                        reportHtml,
+                        "text/html",
+                        "UTF-8",
+                        null
                     );
 
                 } catch (Exception e) {
@@ -175,8 +212,8 @@ public class MainActivity extends Activity {
         );
 
         webView.addJavascriptInterface(
-            new BackupBridge(),
-            "Android"
+            new PdfBridge(),
+            "AndroidPDF"
         );
 
         webView.addJavascriptInterface(
