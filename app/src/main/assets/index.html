@@ -3008,13 +3008,15 @@ function printBluetoothReceipt(transaction){
 
         // ORDER ITEMS
         transaction.items.forEach(item=>{
-            text += item.name + '\n';
+    text += item.name + '\n';
 
-            text += item.quantity + ' x ' +
-                money(item.price) +
-                ' = ' + money(item.subtotal) + '\n';
-        });
+    text += item.quantity + ' x ' +
+        money(item.price) + '\n';
 
+    text += '\x1B\x61\x02';
+    text += 'Rp ' + money(item.subtotal) + '\n';
+    text += '\x1B\x61\x00';
+});
         text += line + '\n';
 
         // TOTALS
