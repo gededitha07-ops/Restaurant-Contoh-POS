@@ -2951,6 +2951,7 @@ function printReceipt(transaction){
     receiptWindow.document.close();
 }
 
+
 function printBluetoothReceipt(transaction){
 
     if(!window.AndroidPrinter){
@@ -2966,6 +2967,7 @@ function printBluetoothReceipt(transaction){
     }
 
     const width = document.getElementById('printerWidth').value;
+
     const line = width === '58'
         ? '--------------------------------'
         : '------------------------------------------------';
@@ -2973,87 +2975,122 @@ function printBluetoothReceipt(transaction){
     const money = value =>
         Number(value || 0).toLocaleString('id-ID');
 
-        const settings = JSON.parse(
+    const settings = JSON.parse(
         localStorage.getItem('restaurantSettings') || '{}'
     );
 
     const restaurantName =
         settings.restaurantName || 'Restaurant Name';
+
     const restaurantLogo =
-    settings.restaurantLogo || '';
+        settings.restaurantLogo || '';
 
     function makeCopy(title){
+
         let text = '';
 
+        // CENTER HEADER
         text += '\x1B\x61\x01';
         text += restaurantName + '\n';
         text += title + '\n';
         text += '\x1B\x61\x00';
+
         text += line + '\n';
 
+        // TRANSACTION INFORMATION
         text += 'Bill No: ' + (transaction.billNo || transaction.id) + '\n';
         text += 'Date: ' + new Date(transaction.date).toLocaleString('en-GB') + '\n';
-        text += 'Staff: ' + transaction.staff + '\n';
+        text += 'Staff: ' + (transaction.staff || '-') + '\n';
         text += 'Room: ' + (transaction.room || '-') + '\n';
         text += 'Guest: ' + (transaction.guest || '-') + '\n';
 
         text += line + '\n';
 
+        // ORDER ITEMS
         transaction.items.forEach(item=>{
             text += item.name + '\n';
-            text += item.quantity + ' x ' + money(item.price) +
+
+            text += item.quantity + ' x ' +
+                money(item.price) +
                 ' = ' + money(item.subtotal) + '\n';
         });
 
         text += line + '\n';
+
+        // TOTALS
         text += 'Subtotal: Rp ' + money(transaction.subtotal) + '\n';
-        text += 'Tax (' + transaction.taxRate + '%): Rp ' + money(transaction.tax) + '\n';
-        text += 'Service (' + transaction.serviceRate + '%): Rp ' + money(transaction.service) + '\n';
+
+        text += 'Tax (' + transaction.taxRate +
+            '%): Rp ' + money(transaction.tax) + '\n';
+
+        text += 'Service (' + transaction.serviceRate +
+            '%): Rp ' + money(transaction.service) + '\n';
+
         text += line + '\n';
 
+        // GRAND TOTAL
         text += '\x1B\x45\x01';
         text += 'GRAND TOTAL: Rp ' + money(transaction.total) + '\n';
         text += '\x1B\x45\x00';
 
-        text += 'Payment: ' + transaction.paymentMethod + '\n';
-        text += '\nThank You For Dining With Us!\n\n\n';
+        // PAYMENT
+        text += 'Payment: ' +
+            (transaction.paymentMethod || '-') + '\n';
+
+        // EMPTY SPACE FOR SIGNATURE
+        // Approximately 30mm depending on printer line spacing
+        text += '\x1B\x64\x0C';
+
+        // THANK YOU
+        text += '\x1B\x61\x01';
+        text += 'THANK YOU!\n';
+        text += 'We hope to see you again.\n';
+        text += '\x1B\x61\x00';
+
+        // EXTRA PAPER FEED AFTER FOOTER
+        text += '\x1B\x64\x05';
 
         return text;
     }
 
-const customerCopy = makeCopy('CUSTOMER COPY');
-const restaurantCopy = makeCopy('RESTAURANT COPY');
-function sendCopy(copy){
-    if(restaurantLogo){
-        const logoResult = window.AndroidPrinter.printLogo(
-            restaurantLogo,
-            Number(width)
-        );
+    const customerCopy = makeCopy('CUSTOMER COPY');
+    const restaurantCopy = makeCopy('RESTAURANT COPY');
 
-        if(logoResult !== 'PRINTED'){
-            return logoResult;
+    function sendCopy(copy){
+
+        if(restaurantLogo){
+
+            const logoResult = window.AndroidPrinter.printLogo(
+                restaurantLogo,
+                Number(width)
+            );
+
+            if(logoResult !== 'PRINTED'){
+                return logoResult;
+            }
         }
+
+        return window.AndroidPrinter.print(copy);
     }
 
-    return window.AndroidPrinter.print(copy);
-}
+    const firstResult = sendCopy(customerCopy);
 
-const firstResult = sendCopy(customerCopy);
-
-if(firstResult !== 'PRINTED'){
-    alert(firstResult);
-    return;
-}
-
-setTimeout(function(){
-    const secondResult = sendCopy(restaurantCopy);
-
-    if(secondResult === 'PRINTED'){
-        alert('Both receipt copies sent successfully!');
-    }else{
-        alert('Restaurant Copy error: ' + secondResult);
+    if(firstResult !== 'PRINTED'){
+        alert(firstResult);
+        return;
     }
-}, 3000);
+
+    setTimeout(function(){
+
+        const secondResult = sendCopy(restaurantCopy);
+
+        if(secondResult === 'PRINTED'){
+            alert('Both receipt copies sent successfully!');
+        }else{
+            alert('Restaurant Copy error: ' + secondResult);
+        }
+
+    }, 3000);
 
 }
 
