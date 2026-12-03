@@ -2546,6 +2546,7 @@ const result = window.AndroidPrinter.print(output);
     }
 }
 
+
 function printReceipt(transaction){
     const receiptWindow = window.open('', '_blank');
 
@@ -2558,27 +2559,33 @@ function printReceipt(transaction){
 
     const money = value =>
         'Rp ' + Number(value || 0).toLocaleString('id-ID');
-const settings = JSON.parse(
-    localStorage.getItem('restaurantSettings') || '{}'
-);
 
-const restaurantName =
-    settings.restaurantName || 'Restaurant Name';
+    const settings = JSON.parse(
+        localStorage.getItem('restaurantSettings') || '{}'
+    );
 
-const restaurantLogo =
-    settings.restaurantLogo || '';
+    const restaurantName =
+        settings.restaurantName || 'Restaurant Name';
+
+    const restaurantLogo =
+        settings.restaurantLogo || '';
+
     function receiptCopy(title){
         return `
             <div class="receipt">
+
                 <div class="header">
-                  ${restaurantLogo ? `<img src="${restaurantLogo}" style="width:70px;height:70px;object-fit:contain;margin-bottom:8px;">` : ''}
-<h2>${restaurantName}</h2>
+                    ${restaurantLogo ? `
+                        <img src="${restaurantLogo}" class="logo">
+                    ` : ''}
+
+                    <h2>${restaurantName}</h2>
                     <p class="tagline">Thank you for dining with us</p>
                     <div class="copy-label">${title}</div>
                 </div>
 
                 <div class="bill-box">
-                    <span> BILL NO.</span>
+                    <span>BILL NO.</span>
                     <strong>${transaction.billNo || transaction.id}</strong>
                 </div>
 
@@ -2623,149 +2630,298 @@ const restaurantLogo =
                     <strong>THANK YOU!</strong>
                     <p>We hope to see you again.</p>
                 </div>
+
+                <div class="bottom-feed"></div>
+
             </div>
         `;
     }
 
     receiptWindow.document.write(`
+        <!DOCTYPE html>
         <html>
         <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+
             <title>Restaurant Receipt</title>
+
             <style>
-                *{box-sizing:border-box}
-                body{
+                *{
+                    box-sizing:border-box;
+                }
+
+                html,body{
+                    margin:0;
+                    padding:0;
+                    width:100%;
+                    height:auto;
                     font-family:Arial,sans-serif;
-                    margin:10px;
                     color:#222;
                     background:#fff;
                 }
+
                 .receipt{
-                    width:100%;
-                    max-width:320px;
-                    margin:0 auto 20px;
-                    padding:16px;
-                    page-break-after:always;
+                    width:58mm;
+                    max-width:100%;
+                    margin:0 auto;
+                    padding:3mm 4mm 0;
+                    overflow:visible;
+                    page-break-after:auto;
+                    break-after:auto;
                 }
-                .header{text-align:center}
+
+                .receipt + .receipt{
+                    page-break-before:always;
+                    break-before:page;
+                }
+
+                .header{
+                    text-align:center;
+                }
+
+                .logo{
+                    width:18mm;
+                    height:18mm;
+                    object-fit:contain;
+                    margin-bottom:2mm;
+                }
+
                 .header h2{
-                    font-size:19px;
-                    margin:0 0 5px;
-                    letter-spacing:1px;
+                    font-size:16px;
+                    margin:0 0 4px;
+                    letter-spacing:.5px;
+                    overflow-wrap:anywhere;
                 }
+
                 .tagline{
-                    font-size:10px;
+                    font-size:9px;
                     color:#666;
-                    margin:0 0 12px;
+                    margin:0 0 9px;
                 }
+
                 .copy-label{
                     display:inline-block;
                     border:1px solid #333;
-                    padding:5px 12px;
-                    font-size:10px;
+                    padding:4px 9px;
+                    font-size:9px;
                     font-weight:bold;
                     letter-spacing:1px;
                 }
+
                 .bill-box{
                     text-align:center;
                     background:#f1f1f1;
-                    padding:12px;
-                    margin:15px 0;
+                    padding:9px 5px;
+                    margin:10px 0;
                 }
+
                 .bill-box span{
                     display:block;
-                    font-size:10px;
-                    margin-bottom:5px;
+                    font-size:9px;
+                    margin-bottom:4px;
                 }
+
                 .bill-box strong{
-                    font-size:21px;
-                    letter-spacing:2px;
+                    font-size:17px;
+                    letter-spacing:1px;
+                    overflow-wrap:anywhere;
                 }
+
                 .info{
                     border-top:1px dashed #999;
                     border-bottom:1px dashed #999;
-                    padding:10px 0;
+                    padding:7px 0;
                 }
-                .info div,.totals div,.payment{
+
+                .info div,
+                .totals div,
+                .payment{
                     display:flex;
                     justify-content:space-between;
-                    gap:8px;
-                    margin:6px 0;
-                    font-size:11px;
+                    align-items:flex-start;
+                    gap:5px;
+                    margin:5px 0;
+                    font-size:10px;
                 }
-                .info span,.totals span,.payment span{
+
+                .info span,
+                .totals span,
+                .payment span{
                     color:#555;
+                    flex-shrink:0;
                 }
+
                 .info strong{
                     text-align:right;
                     font-weight:normal;
+                    overflow-wrap:anywhere;
                 }
+
                 .section-title{
-                    font-size:11px;
+                    font-size:10px;
                     font-weight:bold;
-                    margin:15px 0 8px;
+                    margin:11px 0 6px;
                     letter-spacing:1px;
                 }
+
                 .item{
                     border-bottom:1px dashed #ccc;
-                    padding:7px 0;
-                    font-size:11px;
+                    padding:6px 0;
+                    font-size:10px;
+                    overflow-wrap:anywhere;
                 }
+
                 .item-detail{
                     display:flex;
                     justify-content:space-between;
-                    margin-top:5px;
+                    gap:4px;
+                    margin-top:4px;
                     color:#555;
                 }
-                .totals{padding-top:10px}
+
+                .item-detail strong{
+                    text-align:right;
+                }
+
+                .totals{
+                    padding-top:7px;
+                }
+
+                .totals strong{
+                    text-align:right;
+                    overflow-wrap:anywhere;
+                }
+
                 .grand-total{
                     display:flex;
                     justify-content:space-between;
                     align-items:center;
+                    gap:4px;
                     background:#222;
                     color:white;
-                    padding:12px 10px;
-                    margin:12px 0;
+                    padding:9px 7px;
+                    margin:9px 0;
+                    -webkit-print-color-adjust:exact;
+                    print-color-adjust:exact;
                 }
+
                 .grand-total span{
-                    font-size:11px;
+                    font-size:10px;
                     font-weight:bold;
                 }
-                .grand-total strong{font-size:16px}
+
+                .grand-total strong{
+                    font-size:13px;
+                    text-align:right;
+                }
+
                 .payment{
                     border-bottom:1px dashed #999;
-                    padding-bottom:10px;
+                    padding-bottom:8px;
                 }
+
+                .payment strong{
+                    text-align:right;
+                    overflow-wrap:anywhere;
+                }
+
                 .footer{
                     text-align:center;
-                    margin-top:20px;
+                    margin-top:12px;
+                    padding:0 0 5px;
+                    display:block;
+                    width:100%;
                 }
+
                 .footer strong{
-                    font-size:14px;
-                    letter-spacing:2px;
+                    display:block;
+                    font-size:13px;
+                    letter-spacing:1.5px;
+                    line-height:18px;
                 }
+
                 .footer p{
-                    font-size:10px;
+                    display:block;
+                    font-size:9px;
                     color:#666;
+                    margin:4px 0 0;
+                    line-height:14px;
                 }
+
+                .bottom-feed{
+                    height:15mm;
+                    width:100%;
+                }
+
                 @media print{
-                    body{margin:0}
-                    .receipt{
-                        max-width:none;
-                        width:100%;
+
+                    @page{
+                        size:58mm auto;
                         margin:0;
-                        page-break-after:always;
+                    }
+
+                    html,body{
+                        width:58mm;
+                        height:auto !important;
+                        margin:0 !important;
+                        padding:0 !important;
+                        overflow:visible !important;
+                    }
+
+                    .receipt{
+                        width:58mm;
+                        max-width:none;
+                        margin:0;
+                        padding:2mm 4mm 0;
+                        overflow:visible;
+                    }
+
+                    .receipt + .receipt{
+                        page-break-before:always;
+                        break-before:page;
+                    }
+
+                    .footer,
+                    .bottom-feed{
+                        page-break-inside:avoid;
+                        break-inside:avoid;
                     }
                 }
+
             </style>
         </head>
+
         <body>
+
             ${receiptCopy('CUSTOMER COPY')}
             ${receiptCopy('RESTAURANT COPY')}
+
             <script>
-                window.onload=function(){
-                    window.print();
+                window.onload = async function(){
+
+                    const images = Array.from(document.images);
+
+                    await Promise.all(
+                        images.map(img => {
+                            if(img.complete){
+                                return Promise.resolve();
+                            }
+
+                            return new Promise(resolve => {
+                                img.onload = resolve;
+                                img.onerror = resolve;
+                            });
+                        })
+                    );
+
+                    setTimeout(function(){
+                        window.focus();
+                        window.print();
+                    }, 700);
                 };
             <\/script>
+
         </body>
         </html>
     `);
