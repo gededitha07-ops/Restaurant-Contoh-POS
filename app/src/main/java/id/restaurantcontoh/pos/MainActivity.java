@@ -49,8 +49,12 @@ public class MainActivity extends Activity {
     private static final int REQUEST_BLUETOOTH = 100;
 
     private BluetoothAdapter bluetoothAdapter;
+    
     private BluetoothSocket bluetoothSocket;
     private OutputStream outputStream;
+    
+    private BluetoothSocket captainBluetoothSocket;
+    private OutputStream captainOutputStream;
 
     private String backupJson = "";
 
