@@ -1050,15 +1050,17 @@ placeholder="Enter your PIN" inputmode="numeric">
 <label>Price (IDR)</label><input id="productPrice" type="number" placeholder="Enter price">
 
 <label>Category</label>
+
 <select id="productCategory"></select>
 
-<div id="drinkStockFields" style="display:none">
+<div id="productStockFields" style="display:block">
+
     <label>Stock Management</label>
+
     <select id="stockMode">
         <option value="without">Without Stock</option>
         <option value="with">With Stock</option>
     </select>
-
     <div id="stockQuantityField" style="display:none">
         <label>Stock Quantity</label>
         <input id="stockQuantity" type="number" min="0" value="0" placeholder="Enter stock quantity">
@@ -4022,7 +4024,7 @@ reader.readAsDataURL(file);
   function toggleDrinkStock(){
 
     const fields =
-        document.getElementById('drinkStockFields');
+        document.getElementById('productStockFields');
 
     const stockMode =
         document.getElementById('stockMode');
