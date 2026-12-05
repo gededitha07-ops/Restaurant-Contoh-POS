@@ -2249,12 +2249,12 @@ function completePayment(){
             return;
         }
 
-        if(product.category==='Drink' && product.stockMode==='with'){
-            if(Number(product.stockQuantity)<item.quantity){
-                alert('Insufficient stock for '+product.name);
-                return;
-            }
-        }
+        if(product.stockMode==='with'){
+    if(Number(product.stockQuantity)<item.quantity){
+        alert('Insufficient stock for '+product.name);
+        return;
+    }
+}
 
         const itemSubtotal=Number(product.price)*item.quantity;
         subtotal+=itemSubtotal;
@@ -2354,12 +2354,12 @@ if(editingHeldOrder !== null){
 
 
     cart.forEach(item=>{
-        const product=products[item.productIndex];
+    const product=products[item.productIndex];
 
-        if(product.category==='Drink' && product.stockMode==='with'){
-            product.stockQuantity-=item.quantity;
-        }
-    });
+    if(product && product.stockMode==='with'){
+        product.stockQuantity-=item.quantity;
+    }
+});
 
 
 const heldOrderForPayment = editingHeldOrder !== null
