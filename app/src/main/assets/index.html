@@ -2034,11 +2034,17 @@ function reprintCaptainOrder(transaction){
     }
 
     const pending = transaction.captainOrderPending || {};
+   const settings = JSON.parse(
+    localStorage.getItem('restaurantSettings') || '{}'
+);
+
+const restaurantName =
+    settings.restaurantName || 'Restaurant Name'; 
 
     let output =
         '\x1B\x40' +
         '\x1B\x61\x01' +
-        'RESTAURANT CONTOH\n' +
+        restaurantName + '\n' +
         '*** CAPTAIN ORDER ***\n' +
         '--------------------------------\n' +
         'Order: ' + (transaction.captainOrderNo || transaction.billNo) + '\n' +
@@ -4347,11 +4353,17 @@ function printCaptainOrderDelta(order){
     }
 
    const orderNumber = order.billNo || order.orderNo || order.id; 
+    const settings = JSON.parse(
+    localStorage.getItem('restaurantSettings') || '{}'
+);
+
+const restaurantName =
+    settings.restaurantName || 'Restaurant Name';
 
     let output =
         '\x1B\x40' +
         '\x1B\x61\x01' +
-        'RESTAURANT CONTOH\n' +
+        restaurantName + '\n' +
         '*** CAPTAIN ORDER ***\n' +
         '--------------------------------\n' +
         'Order: '+orderNumber+'\n' +
