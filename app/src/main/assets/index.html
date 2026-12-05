@@ -1329,9 +1329,15 @@ function login(){
             'Invalid PIN. Please try again.';
         return;
     }
+document.getElementById('loginScreen').style.display = 'none';
 
-    document.getElementById('loginScreen').style.display = 'none';
-    applyRoleAccess();
+applyRoleAccess();
+
+// Automatically connect both Bluetooth printers
+setTimeout(function(){
+    autoConnectPrinters();
+}, 500);
+    
 }
 
 function logout(){
