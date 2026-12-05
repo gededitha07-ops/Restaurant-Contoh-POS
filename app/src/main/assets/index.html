@@ -1674,7 +1674,7 @@ function renderProducts(){
 
             item.appendChild(info);
 
-            if(p.category==='Drink' && p.stockMode==='with'){
+            if(p.stockMode==='with'){
                 const stock=document.createElement('p');
                 stock.textContent='Stock: '+(p.stockQuantity||0);
                 item.appendChild(stock);
