@@ -4123,6 +4123,83 @@ function connectCaptainPrinter(){
     }
 }
 
+function autoConnectPrinters(){
+
+    if(!window.AndroidPrinter){
+        return;
+    }
+
+    const receiptAddress =
+        localStorage.getItem('restaurantPrinterAddress');
+
+    const captainAddress =
+        localStorage.getItem('restaurantCaptainPrinterAddress');
+
+    let printers = [];
+
+    try{
+        const result = window.AndroidPrinter.getPairedPrinters();
+
+        if(!result.startsWith('ERROR:')){
+            printers = JSON.parse(result);
+        }
+    }catch(e){
+        printers = [];
+    }
+
+    // PRINTER 1 - RECEIPT
+    if(receiptAddress){
+
+        const printer = printers.find(
+            p => p.address === receiptAddress
+        );
+
+        const result =
+            window.AndroidPrinter.connect(receiptAddress);
+
+        if(result === 'CONNECTED'){
+
+            document.getElementById('printerName').value =
+                printer ? printer.name : receiptAddress;
+
+            document.getElementById('printerStatus').textContent =
+                'Status: Connected - ' +
+                (printer ? printer.name : receiptAddress);
+
+        }else{
+
+            document.getElementById('printerStatus').textContent =
+                'Status: Not Connected';
+        }
+    }
+
+    // PRINTER 2 - CAPTAIN ORDER
+    if(captainAddress){
+
+        const printer = printers.find(
+            p => p.address === captainAddress
+        );
+
+        const result =
+            window.AndroidPrinter.connectCaptain(captainAddress);
+
+        if(result === 'CONNECTED'){
+
+            document.getElementById('captainPrinterName').value =
+                printer ? printer.name : captainAddress;
+
+            document.getElementById('captainPrinterStatus').textContent =
+                'Status: Connected - ' +
+                (printer ? printer.name : captainAddress);
+
+        }else{
+
+            document.getElementById('captainPrinterStatus').textContent =
+                'Status: Not Connected';
+        }
+    }
+}
+
 function disconnectCaptainPrinter(){
 
     if(!window.AndroidPrinter){
