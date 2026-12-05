@@ -2013,7 +2013,7 @@ function reprintCaptainOrder(transaction){
         'RESTAURANT CONTOH\n' +
         '*** CAPTAIN ORDER ***\n' +
         '--------------------------------\n' +
-        'Order: ' + (pending.orderNo || transaction.billNo || transaction.id) + '\n' +
+        'Order: ' + (transaction.captainOrderNo || transaction.billNo) + '\n' +
         'Date: ' + new Date(transaction.date).toLocaleString('en-GB') + '\n' +
         'Staff: ' + (transaction.staff || '-') + '\n' +
         'Room: ' + (transaction.room || '-') + '\n' +
@@ -4199,7 +4199,7 @@ function printCaptainOrderDelta(order){
         return 'NO_NEW_ITEMS';
     }
 
-    const orderNumber = order.orderNo || order.id;
+   const orderNumber = order.billNo || order.orderNo || order.id; 
 
     let output =
         '\x1B\x40' +
