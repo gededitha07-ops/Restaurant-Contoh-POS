@@ -1393,6 +1393,17 @@ let heldOrders=JSON.parse(
 );
 
 let editingHeldOrder=null;
+ heldOrders.forEach(order=>{
+
+    if(!order.captainPrintedItems){
+        order.captainPrintedItems=[];
+    }
+
+    if(!order.orderNo){
+        order.orderNo='CO-'+order.id;
+    }
+
+});   
 let transactions=JSON.parse(
     localStorage.getItem('restaurantTransactions')||'[]'
 );
@@ -1727,7 +1738,9 @@ function removeCartItem(index){
     renderCart();
 }
 
+
 function holdOrder(){
+
     if(cart.length===0){
         alert('Please add menu items first.');
         return;
@@ -1742,24 +1755,54 @@ function holdOrder(){
         return;
     }
 
-    const order={
-        id:Date.now(),
-        staff:staff,
-        room:room,
-        guest:guest,
-        items:cart.map(item=>({
-            productIndex:item.productIndex,
-            quantity:item.quantity
-        })),
-        date:new Date().toLocaleString('en-GB')
-    };
+    let order;
 
-    heldOrders.push(order);
+    if(editingHeldOrder!==null){
+
+        order=heldOrders.find(
+            item=>item.id===editingHeldOrder
+        );
+
+        if(!order){
+            alert('Held order not found. Please check your order.');
+            return;
+        }
+
+        order.staff=staff;
+        order.room=room;
+        order.guest=guest;
+
+    }else{
+
+        const newId=Date.now();
+
+        order={
+            id:newId,
+            orderNo:'CO-'+newId,
+            staff:staff,
+            room:room,
+            guest:guest,
+            items:[],
+            captainPrintedItems:[],
+            date:new Date().toLocaleString('en-GB')
+        };
+
+        heldOrders.push(order);
+    }
+
+    order.items=cart.map(item=>({
+        productIndex:item.productIndex,
+        quantity:item.quantity
+    }));
+
+    const printResult=printCaptainOrderDelta(order);
 
     localStorage.setItem(
         'restaurantHeldOrders',
         JSON.stringify(heldOrders)
     );
+
+    editingHeldOrder=null;
 
     cart=[];
     renderCart();
@@ -1770,8 +1813,21 @@ function holdOrder(){
     document.getElementById('orderRoomNumber').value='';
     document.getElementById('orderGuestName').value='';
 
-    alert('Order held successfully.');
+    if(printResult==='PRINTED' ||
+       printResult==='NO_NEW_ITEMS'){
+
+        alert('Order held successfully.');
+
+    }else{
+
+        alert(
+            'Order held successfully, but Captain Order printing failed:\n'+
+            printResult+
+            '\n\nPlease check the printer connection.'
+        );
+    }
 }
+
 
 function renderHeldOrders(){
     const list=document.getElementById('heldOrderList');
@@ -1787,7 +1843,7 @@ function renderHeldOrders(){
         panel.className='panel';
 
         const title=document.createElement('h3');
-        title.textContent='Order #'+(index+1);
+        title.textContent=order.orderNo || 'Order #'+(index+1);
 
         const details=document.createElement('p');
         details.textContent=
@@ -1819,8 +1875,14 @@ function renderHeldOrders(){
     });
 }
 
+
 function resumeHeldOrder(index){
+
     const order=heldOrders[index];
+
+    if(!order)return;
+
+    editingHeldOrder=order.id;
 
     cart=order.items.map(item=>({
         productIndex:item.productIndex,
@@ -1831,18 +1893,9 @@ function resumeHeldOrder(index){
     document.getElementById('orderRoomNumber').value=order.room;
     document.getElementById('orderGuestName').value=order.guest;
 
-    heldOrders.splice(index,1);
-
-    localStorage.setItem(
-        'restaurantHeldOrders',
-        JSON.stringify(heldOrders)
-    );
-
     renderCart();
-    renderHeldOrders();
-    updateDashboard();
 
-const orderButton=document.querySelector(
+    const orderButton=document.querySelector(
         'nav button[onclick*="orders"]'
     );
 
@@ -1852,6 +1905,20 @@ const orderButton=document.querySelector(
 function deleteHeldOrder(index){
     if(!confirm('Delete this held order?'))return;
 
+    const order=heldOrders[index];
+
+    if(!order)return;
+
+    if(editingHeldOrder===order.id){
+        editingHeldOrder=null;
+        cart=[];
+        renderCart();
+
+        document.getElementById('orderStaffName').value='';
+        document.getElementById('orderRoomNumber').value='';
+        document.getElementById('orderGuestName').value='';
+    }
+
     heldOrders.splice(index,1);
 
     localStorage.setItem(
@@ -1862,6 +1929,7 @@ function deleteHeldOrder(index){
     renderHeldOrders();
     updateDashboard();
 }
+
 
 function showPayment(){
     if(cart.length===0){
@@ -3767,6 +3835,98 @@ function testCaptainPrinter(){
         alert(result);
     }
 }
+    
+function printCaptainOrderDelta(order){
+
+    if(!window.AndroidPrinter){
+        return 'ERROR: Android Bluetooth is not available.';
+    }
+
+    const previous = order.captainPrintedItems || [];
+    const current = order.items || [];
+
+    const printedMap = {};
+
+    previous.forEach(item=>{
+        printedMap[item.productIndex] =
+            (printedMap[item.productIndex] || 0) +
+            Number(item.quantity || 0);
+    });
+
+    const currentMap = {};
+
+    current.forEach(item=>{
+        currentMap[item.productIndex] =
+            (currentMap[item.productIndex] || 0) +
+            Number(item.quantity || 0);
+    });
+
+    const newItems = [];
+
+    Object.keys(currentMap).forEach(key=>{
+
+        const difference =
+            currentMap[key] - (printedMap[key] || 0);
+
+        if(difference > 0){
+
+            const product = products[Number(key)];
+
+            if(product){
+                newItems.push({
+                    productIndex:Number(key),
+                    quantity:difference,
+                    name:product.name
+                });
+            }
+        }
+    });
+
+    if(newItems.length === 0){
+        return 'NO_NEW_ITEMS';
+    }
+
+    const orderNumber = order.orderNo || order.id;
+
+    let output =
+        '\x1B\x40' +
+        '\x1B\x61\x01' +
+        'RESTAURANT CONTOH\n' +
+        '*** CAPTAIN ORDER ***\n' +
+        '--------------------------------\n' +
+        'Order: '+orderNumber+'\n' +
+        'Date: '+order.date+'\n' +
+        'Staff: '+order.staff+'\n' +
+        'Room: '+(order.room || '-')+'\n' +
+        'Guest: '+(order.guest || '-')+'\n' +
+        '--------------------------------\n' +
+        '\x1B\x61\x00' +
+        'NEW ITEMS:\n\n';
+
+    newItems.forEach(item=>{
+        output +=
+            item.name+'\n'+
+            '   QTY: '+item.quantity+'\n\n';
+    });
+
+    output +=
+        '--------------------------------\n\n\n';
+
+    const result =
+        window.AndroidPrinter.printCaptain(output);
+
+    if(result === 'PRINTED'){
+
+        order.captainPrintedItems = current.map(item=>({
+            productIndex:item.productIndex,
+            quantity:item.quantity
+        }));
+
+    }
+
+    return result;
+}
+
 
 function testPrinter(){
 
