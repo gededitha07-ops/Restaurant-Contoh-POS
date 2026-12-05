@@ -2036,6 +2036,70 @@ function completePayment(){
     const tax=Math.round(subtotal*taxRate/100);
     const service=Math.round(subtotal*serviceRate/100);
     const total=subtotal+tax+service;
+    
+// Check and print any Captain Order items not printed yet
+let captainPrintResult = 'NO_HELD_ORDER';
+let captainPendingData = null;
+
+if(editingHeldOrder !== null){
+
+    const captainOrder = heldOrders.find(
+        order => order.id === editingHeldOrder
+    );
+
+    if(captainOrder){
+
+        captainPrintResult = printCaptainOrderDelta(captainOrder);
+
+        if(
+            captainPrintResult !== 'PRINTED' &&
+            captainPrintResult !== 'NO_NEW_ITEMS'
+        ){
+
+            const printedMap = {};
+            const currentMap = {};
+
+            (captainOrder.captainPrintedItems || []).forEach(item=>{
+                printedMap[item.productIndex] =
+                    (printedMap[item.productIndex] || 0) +
+                    Number(item.quantity || 0);
+            });
+
+            (captainOrder.items || []).forEach(item=>{
+                currentMap[item.productIndex] =
+                    (currentMap[item.productIndex] || 0) +
+                    Number(item.quantity || 0);
+            });
+
+            const pendingItems = [];
+
+            Object.keys(currentMap).forEach(key=>{
+                const difference =
+                    currentMap[key] - (printedMap[key] || 0);
+
+                const product = products[Number(key)];
+
+                if(difference > 0 && product){
+                    pendingItems.push({
+                        name: product.name,
+                        quantity: difference
+                    });
+                }
+            });
+
+            captainPendingData = {
+                orderNo: captainOrder.orderNo || captainOrder.id,
+                date: captainOrder.date,
+                staff: captainOrder.staff,
+                room: captainOrder.room,
+                guest: captainOrder.guest,
+                items: pendingItems,
+                status: 'PENDING'
+            };
+        }
+    }
+}
+
 
     cart.forEach(item=>{
         const product=products[item.productIndex];
@@ -2067,14 +2131,33 @@ const transaction={
         service:service,
         total:total,
         paymentMethod:method,
-        date:new Date().toISOString()
+       date:new Date().toISOString(),
+       captainOrderPending:captainPendingData
+};
     };
 
     transactions.push(transaction);
 
-    localStorage.setItem('restaurantProducts',JSON.stringify(products));
-    localStorage.setItem('restaurantTransactions',JSON.stringify(transactions));
-    updateDashboard();
+// Remove completed order from Held Orders
+if(editingHeldOrder!==null){
+
+    heldOrders=heldOrders.filter(
+        order=>order.id!==editingHeldOrder
+    );
+
+    editingHeldOrder=null;
+
+    localStorage.setItem(
+        'restaurantHeldOrders',
+        JSON.stringify(heldOrders)
+    );
+}
+
+localStorage.setItem('restaurantProducts',JSON.stringify(products));
+localStorage.setItem('restaurantTransactions',JSON.stringify(transactions));
+
+updateDashboard();
+renderHeldOrders();
 
     cart=[];
     renderCart();
@@ -2085,7 +2168,19 @@ const transaction={
     document.getElementById('orderGuestName').value='';
     document.getElementById('paymentSection').style.display='none';
 
+    if(captainPendingData){
+
+    alert(
+        'Payment completed successfully!\n\n' +
+        'WARNING: Captain Order could not be printed.\n' +
+        'Order: ' + captainPendingData.orderNo +
+        '\n\nThe kitchen order has been saved in Transaction History.'
+    );
+
+}else{
+
     alert('Payment completed successfully!');
+}
     const useBluetooth = confirm(
     'Print receipt using Bluetooth printer?\n\nOK = Bluetooth\nCancel = PDF / Android Print'
 );
