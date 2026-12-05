@@ -1029,6 +1029,19 @@ placeholder="Enter your PIN" inputmode="numeric">
         <div class="panel">No held orders yet.</div>
     </div>
 </section>
+    
+<section id="history" class="page">
+    <h1>Transaction History</h1>
+    <p class="subtitle">View completed payments and reprint receipts or kitchen orders</p>
+
+    <div class="panel">
+        <h3>Completed Transactions</h3>
+        <div id="transactionHistoryList">
+            No transactions yet.
+        </div>
+    </div>
+</section>
+
 
 <section id="products" class="page">
 <h1>Products</h1><p class="subtitle">Manage food and beverage products</p>
@@ -1878,6 +1891,151 @@ function renderHeldOrders(){
         list.appendChild(panel);
     });
 }
+
+function renderTransactionHistory(){
+
+    const list = document.getElementById('transactionHistoryList');
+
+    if(!list) return;
+
+    list.innerHTML = '';
+
+    if(transactions.length === 0){
+        list.textContent = 'No transactions yet.';
+        return;
+    }
+
+    transactions.slice().reverse().forEach(t=>{
+
+        const panel = document.createElement('div');
+        panel.className = 'panel';
+
+        const title = document.createElement('h3');
+        title.textContent = 'Bill No: ' + (t.billNo || t.id);
+
+        const details = document.createElement('p');
+        details.textContent =
+            'Guest: ' + (t.guest || '-') +
+            ' | Room: ' + (t.room || '-') +
+            ' | Staff: ' + (t.staff || '-');
+
+        const amount = document.createElement('p');
+        amount.textContent =
+            'Total: Rp ' + Number(t.total || 0).toLocaleString('id-ID') +
+            ' | Payment: ' + (t.paymentMethod || '-');
+
+        const date = document.createElement('p');
+        date.textContent = new Date(t.date).toLocaleString('en-GB');
+
+        const items = document.createElement('p');
+        items.textContent = (t.items || []).map(item =>
+            item.name + ' x ' + item.quantity
+        ).join(', ');
+
+        const captainButton = document.createElement('button');
+        captainButton.className = 'primary';
+        captainButton.textContent = 'Reprint Captain Order';
+        captainButton.onclick = () => reprintCaptainOrder(t);
+
+        const receiptButton = document.createElement('button');
+        receiptButton.className = 'primary';
+        receiptButton.textContent = 'Reprint Payment Receipt';
+        receiptButton.style.marginLeft = '8px';
+        receiptButton.onclick = () => reprintPaymentReceipt(t);
+
+        panel.append(
+            title,
+            details,
+            amount,
+            date,
+            items,
+            captainButton,
+            receiptButton
+        );
+
+        list.appendChild(panel);
+    });
+}
+
+function reprintCaptainOrder(transaction){
+
+    if(!window.AndroidPrinter){
+        alert('Captain Order printer is only available in the Android application.');
+        return;
+    }
+
+    const items = transaction.items || [];
+
+    if(items.length === 0){
+        alert('No order items available.');
+        return;
+    }
+
+    const pending = transaction.captainOrderPending || {};
+
+    let output =
+        '\x1B\x40' +
+        '\x1B\x61\x01' +
+        'RESTAURANT CONTOH\n' +
+        '*** CAPTAIN ORDER ***\n' +
+        '--------------------------------\n' +
+        'Order: ' + (pending.orderNo || transaction.billNo || transaction.id) + '\n' +
+        'Date: ' + new Date(transaction.date).toLocaleString('en-GB') + '\n' +
+        'Staff: ' + (transaction.staff || '-') + '\n' +
+        'Room: ' + (transaction.room || '-') + '\n' +
+        'Guest: ' + (transaction.guest || '-') + '\n' +
+        '--------------------------------\n' +
+        '\x1B\x61\x00' +
+        'ORDER ITEMS:\n\n';
+
+    items.forEach(item=>{
+        output +=
+            item.name + '\n' +
+            '   QTY: ' + item.quantity + '\n\n';
+    });
+
+    output +=
+        '--------------------------------\n\n\n';
+
+    const result = window.AndroidPrinter.printCaptain(output);
+
+    if(result === 'PRINTED'){
+
+        transaction.captainOrderPending = null;
+
+        localStorage.setItem(
+            'restaurantTransactions',
+            JSON.stringify(transactions)
+        );
+
+        alert('Captain Order reprinted successfully!');
+
+    }else{
+
+        alert('Captain Order printing failed:\n' + result);
+    }
+}
+
+function reprintPaymentReceipt(transaction){
+
+    if(!transaction){
+        alert('Transaction data not found.');
+        return;
+    }
+
+    const useBluetooth = confirm(
+        'Reprint payment receipt?\n\n' +
+        'OK = Bluetooth Printer\n' +
+        'Cancel = PDF / Android Print'
+    );
+
+    if(useBluetooth){
+        printBluetoothReceipt(transaction);
+    }else{
+        printReceipt(transaction);
+    }
+}
+    
 
 
 function resumeHeldOrder(index){
