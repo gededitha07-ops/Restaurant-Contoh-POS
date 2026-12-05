@@ -3966,9 +3966,8 @@ const file=document.getElementById('productImage').files[0];
 if(!name||!price){alert('Please enter product name and price.');return;}
 const save=image=>{
 
-const stockMode = category === 'Drink'
-    ? document.getElementById('stockMode').value
-    : 'without';
+const stockMode =
+    document.getElementById('stockMode').value;
 
 const stockQuantity = stockMode === 'with'
     ? Number(document.getElementById('stockQuantity').value)
@@ -4021,9 +4020,20 @@ reader.readAsDataURL(file);
 }else save('');
 }
   function toggleDrinkStock(){
-    const category=document.getElementById('productCategory').value;
-    const fields=document.getElementById('drinkStockFields');
-    fields.style.display=category==='Drink'?'block':'none';
+
+    const fields =
+        document.getElementById('drinkStockFields');
+
+    const stockMode =
+        document.getElementById('stockMode');
+
+    const quantityField =
+        document.getElementById('stockQuantityField');
+
+    fields.style.display = 'block';
+
+    quantityField.style.display =
+        stockMode.value === 'with' ? 'block' : 'none';
 }
 
 document.getElementById('productCategory').addEventListener('change',toggleDrinkStock);
