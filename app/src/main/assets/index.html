@@ -1894,7 +1894,7 @@ function renderHeldOrders(){
         panel.className='panel';
 
         const title=document.createElement('h3');
-        title.textContent=order.orderNo || 'Order #'+(index+1);
+        title.textContent='Bill No: '+(order.billNo || order.orderNo || 'Order #'+(index+1));
 
         const details=document.createElement('p');
         details.textContent=
