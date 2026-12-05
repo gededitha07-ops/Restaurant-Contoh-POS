@@ -510,9 +510,12 @@ public String printCaptain(String data) {
 
     try {
 
-        if (captainOutputStream == null) {
-            return "ERROR: Captain Order printer is not connected.";
-        }
+        if (captainOutputStream == null ||
+    captainBluetoothSocket == null ||
+    !captainBluetoothSocket.isConnected()) {
+
+    return "ERROR: Captain Order printer is not connected.";
+}
 
         captainOutputStream.write(
             data.getBytes("UTF-8")
