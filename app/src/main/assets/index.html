@@ -1424,17 +1424,39 @@ let heldOrders=JSON.parse(
 );
 
 let editingHeldOrder=null;
- heldOrders.forEach(order=>{
+ 
+heldOrders.forEach(order=>{
 
     if(!order.captainPrintedItems){
         order.captainPrintedItems=[];
     }
 
+    // Preserve existing Bill Number
+    if(!order.billNo && order.orderNo){
+
+        if(/^\d+$/.test(String(order.orderNo))){
+            order.billNo=String(order.orderNo);
+        }
+
+    }
+
+    // Keep Captain Order number equal to Bill Number
+    if(order.billNo){
+        order.orderNo=order.billNo;
+    }
+
+    // Legacy order without a Bill Number
     if(!order.orderNo){
         order.orderNo='CO-'+order.id;
     }
 
-});   
+});
+
+localStorage.setItem(
+    'restaurantHeldOrders',
+    JSON.stringify(heldOrders)
+);
+
 let transactions=JSON.parse(
     localStorage.getItem('restaurantTransactions')||'[]'
 );
