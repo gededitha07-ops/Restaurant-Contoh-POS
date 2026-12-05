@@ -1396,12 +1396,26 @@ function changePIN(){
     alert('PIN successfully changed.');
 }
 
+
 function showPage(id,btn){
-document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
-document.getElementById(id).classList.add('active');
-document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
-btn.classList.add('active');
+
+    document.querySelectorAll('.page').forEach(p=>{
+        p.classList.remove('active');
+    });
+
+    document.getElementById(id).classList.add('active');
+
+    document.querySelectorAll('nav button').forEach(b=>{
+        b.classList.remove('active');
+    });
+
+    btn.classList.add('active');
+
+    if(id === 'history'){
+        renderTransactionHistory();
+    }
 }
+
 let products=JSON.parse(localStorage.getItem('restaurantProducts')||'[]');
 let editingProductIndex=null;
 let cart=[];
@@ -2199,6 +2213,7 @@ function completePayment(){
     const service=Math.round(subtotal*serviceRate/100);
     const total=subtotal+tax+service;
     
+
 // Check and print any Captain Order items not printed yet
 let captainPrintResult = 'NO_HELD_ORDER';
 let captainPendingData = null;
@@ -2211,6 +2226,16 @@ if(editingHeldOrder !== null){
 
     if(captainOrder){
 
+        // Update held order using the latest cart data
+        captainOrder.items = cart.map(item => ({
+            ...item
+        }));
+
+        captainOrder.staff = staff;
+        captainOrder.room = room;
+        captainOrder.guest = guest;
+
+        // Print only new items or additional quantities
         captainPrintResult = printCaptainOrderDelta(captainOrder);
 
         if(
@@ -2319,6 +2344,7 @@ localStorage.setItem('restaurantTransactions',JSON.stringify(transactions));
 
 updateDashboard();
 renderHeldOrders();
+renderTransactionHistory();
 
     cart=[];
     renderCart();
