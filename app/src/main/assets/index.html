@@ -3619,10 +3619,23 @@ const backup = {
     categories: categories,
     transactions: transactions,
     heldOrders: heldOrders,
+
     settings: JSON.parse(
         localStorage.getItem('restaurantSettings') || '{}'
     ),
+
+    printerSettings: JSON.parse(
+        localStorage.getItem('restaurantPrinterSettings') || '{}'
+    ),
+
+    receiptPrinterAddress:
+        localStorage.getItem('restaurantPrinterAddress') || '',
+
+    captainPrinterAddress:
+        localStorage.getItem('restaurantCaptainPrinterAddress') || '',
+
     lastBillNo: getHighestBillNo(),
+
     backupDate: new Date().toISOString()
 };
 
@@ -3712,6 +3725,35 @@ function handleRestoreJson(jsonText){
             'restaurantSettings',
             JSON.stringify(backup.settings)
         );
+       // Restore printer settings
+if(backup.printerSettings !== undefined){
+
+    localStorage.setItem(
+        'restaurantPrinterSettings',
+        JSON.stringify(backup.printerSettings)
+    );
+
+}
+
+// Restore Receipt Printer address
+if(backup.receiptPrinterAddress !== undefined){
+
+    localStorage.setItem(
+        'restaurantPrinterAddress',
+        backup.receiptPrinterAddress
+    );
+
+}
+
+// Restore Captain Order Printer address
+if(backup.captainPrinterAddress !== undefined){
+
+    localStorage.setItem(
+        'restaurantCaptainPrinterAddress',
+        backup.captainPrinterAddress
+    );
+
+} 
 
         // Pulihkan nomor Bill terakhir
         localStorage.setItem(
