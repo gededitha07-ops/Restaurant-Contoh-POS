@@ -4436,13 +4436,20 @@ document.getElementById('dashboardBank').textContent =
 document.getElementById('dashboardSign').textContent =
     money(todaySign);
 }
-
 loadSettings();
 updateDashboard();
 renderCategories();
 
 if(sessionStorage.getItem('posRole')){
+
+    // Apply Owner / Cashier access
     applyRoleAccess();
+
+    // Automatically connect both Bluetooth printers
+    setTimeout(function(){
+        autoConnectPrinters();
+    }, 1000);
+
 }
 
 </script>
