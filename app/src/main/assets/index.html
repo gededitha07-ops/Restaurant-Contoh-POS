@@ -1799,6 +1799,17 @@ function holdOrder(){
             return;
         }
 
+        // Assign a Bill Number to an older held order if needed
+        if(!order.billNo){
+
+            const newBillNo=getHighestBillNo()+1;
+
+            localStorage.setItem('lastBillNo',String(newBillNo));
+
+            order.billNo=String(newBillNo).padStart(4,'0');
+            order.orderNo=order.billNo;
+        }
+
         order.staff=staff;
         order.room=room;
         order.guest=guest;
@@ -1806,10 +1817,15 @@ function holdOrder(){
     }else{
 
         const newId=Date.now();
+        const newBillNo=getHighestBillNo()+1;
+        const billNumber=String(newBillNo).padStart(4,'0');
+
+        localStorage.setItem('lastBillNo',String(newBillNo));
 
         order={
             id:newId,
-            orderNo:'CO-'+newId,
+            billNo:billNumber,
+            orderNo:billNumber,
             staff:staff,
             room:room,
             guest:guest,
@@ -1820,6 +1836,9 @@ function holdOrder(){
 
         heldOrders.push(order);
     }
+
+    // Keep the same Bill Number for every additional order
+    order.orderNo=order.billNo;
 
     order.items=cart.map(item=>({
         productIndex:item.productIndex,
@@ -1847,12 +1866,13 @@ function holdOrder(){
     if(printResult==='PRINTED' ||
        printResult==='NO_NEW_ITEMS'){
 
-        alert('Order held successfully.');
+        alert('Order held successfully. Bill No: '+order.billNo);
 
     }else{
 
         alert(
-            'Order held successfully, but Captain Order printing failed:\n'+
+            'Order held successfully. Bill No: '+order.billNo+
+            '\n\nCaptain Order printing failed:\n'+
             printResult+
             '\n\nPlease check the printer connection.'
         );
@@ -2296,17 +2316,27 @@ if(editingHeldOrder !== null){
         }
     });
 
-const lastBillNo = getHighestBillNo();
 
-const newBillNo = lastBillNo + 1;
+const heldOrderForPayment = editingHeldOrder !== null
+    ? heldOrders.find(order => order.id === editingHeldOrder)
+    : null;
 
-localStorage.setItem('lastBillNo', String(newBillNo));
+const newBillNo = (
+    heldOrderForPayment && heldOrderForPayment.billNo
+)
+    ? getBillNumberValue(heldOrderForPayment.billNo)
+    : getHighestBillNo() + 1;
 
-localStorage.setItem('lastBillNo', newBillNo);
+localStorage.setItem(
+    'lastBillNo',
+    String(Math.max(getHighestBillNo(), newBillNo))
+);
+
 
 const transaction={
     id:Date.now(),
     billNo:String(newBillNo).padStart(4,'0'),
+    captainOrderNo:String(newBillNo).padStart(4,'0'), 
         staff:staff,
         room:room,
         guest:guest,
