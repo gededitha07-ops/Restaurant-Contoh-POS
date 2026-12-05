@@ -1256,7 +1256,16 @@ placeholder="Enter your PIN" inputmode="numeric">
 <label>Restaurant Name</label>
 <input type="text" id="settingRestaurantName"
        placeholder="Enter Restaurant Name">
-        <label>Restaurant Logo (PNG / JPG)</label>
+ <label>Restaurant Address</label>
+<textarea id="settingRestaurantAddress"
+          placeholder="Enter Restaurant Address"></textarea>
+
+<label>Restaurant Phone Number</label>
+<input type="text"
+       id="settingRestaurantPhone"
+       placeholder="Enter Restaurant Phone Number">  
+        
+ <label>Restaurant Logo (PNG / JPG)</label>
 <input type="file" id="settingLogo"
        accept="image/png,image/jpeg">
 
@@ -3021,6 +3030,11 @@ function printReceipt(transaction){
 
     const restaurantLogo =
         settings.restaurantLogo || '';
+    const restaurantAddress =
+    settings.restaurantAddress || '';
+
+const restaurantPhone =
+    settings.restaurantPhone || '';
 
     function receiptCopy(title){
         return `
@@ -3031,8 +3045,17 @@ function printReceipt(transaction){
                         <img src="${restaurantLogo}" class="logo">
                     ` : ''}
 
-                    <h2>${restaurantName}</h2>
-                    <p class="tagline">Thank you for dining with us</p>
+                   <h2>${restaurantName}</h2>
+
+                      ${restaurantAddress ? `
+                   <p class="tagline">${restaurantAddress}</p>
+                   ` : ''}
+
+                      ${restaurantPhone ? `
+                   <p class="tagline">Tel: ${restaurantPhone}</p>
+                   ` : ''}
+
+                 <p class="tagline">Thank you for dining with us</p>
                     <div class="copy-label">${title}</div>
                 </div>
 
@@ -3436,16 +3459,34 @@ function printBluetoothReceipt(transaction){
 
     const restaurantLogo =
         settings.restaurantLogo || '';
+    
+    const restaurantAddress =
+    settings.restaurantAddress || '';
+
+    const restaurantPhone =
+    settings.restaurantPhone || '';
 
     function makeCopy(title){
 
         let text = '';
 
         // CENTER HEADER
-        text += '\x1B\x61\x01';
-        text += restaurantName + '\n';
-        text += title + '\n';
-        text += '\x1B\x61\x00';
+text += '\x1B\x61\x01';
+
+text += restaurantName + '\n';
+
+if(restaurantAddress){
+    text += restaurantAddress + '\n';
+}
+
+if(restaurantPhone){
+    text += 'Tel: ' + restaurantPhone + '\n';
+}
+
+text += '\n';
+text += title + '\n';
+
+text += '\x1B\x61\x00';
 
         text += line + '\n';
 
@@ -3556,6 +3597,11 @@ async function saveSettings(){
     settings.restaurantName =
         document.getElementById('settingRestaurantName').value.trim()
         || 'Restaurant Name';
+    settings.restaurantAddress =
+    document.getElementById('settingRestaurantAddress').value.trim();
+
+settings.restaurantPhone =
+    document.getElementById('settingRestaurantPhone').value.trim();
 
     settings.tax =
         Number(document.getElementById('settingTax').value) || 0;
@@ -3795,6 +3841,11 @@ function loadSettings(){
 
     const restaurantName =
         document.getElementById('settingRestaurantName');
+    const restaurantAddress =
+    document.getElementById('settingRestaurantAddress');
+
+    const restaurantPhone =
+    document.getElementById('settingRestaurantPhone');
 
     const tax =
         document.getElementById('settingTax');
@@ -3809,6 +3860,15 @@ function loadSettings(){
         restaurantName.value =
             settings.restaurantName || 'Restaurant Name';
     }
+    if(restaurantAddress){
+    restaurantAddress.value =
+        settings.restaurantAddress || '';
+}
+
+if(restaurantPhone){
+    restaurantPhone.value =
+        settings.restaurantPhone || '';
+}
 
     if(tax){
         tax.value = settings.tax ?? 0;
