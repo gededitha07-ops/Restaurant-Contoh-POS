@@ -3877,13 +3877,14 @@ function applyRoleAccess(){
 
     const role = sessionStorage.getItem('posRole');
 
-    const cashierMenus = [
-        'dashboard',
-        'orders',
-        'held',
-        'reports',
-        'printer'
-    ];
+   const cashierMenus = [
+    'dashboard',
+    'orders',
+    'held',
+    'history',
+    'reports',
+    'printer'
+]; 
 
     document.querySelectorAll('nav button').forEach(button => {
 
