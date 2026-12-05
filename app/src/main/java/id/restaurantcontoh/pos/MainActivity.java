@@ -466,7 +466,72 @@ webView.addJavascriptInterface(
                 return "ERROR: " + e.getMessage();
             }
         }
+        @JavascriptInterface
+public String connectCaptain(String address) {
 
+    try {
+
+        if (bluetoothAdapter == null) {
+            return "ERROR: Bluetooth is not supported.";
+        }
+
+        if (!hasBluetoothPermission()) {
+            return "ERROR: Bluetooth permission not granted.";
+        }
+
+        if (captainBluetoothSocket != null) {
+            closeCaptainPrinter();
+        }
+
+        BluetoothDevice device =
+            bluetoothAdapter.getRemoteDevice(address);
+
+        captainBluetoothSocket =
+            device.createRfcommSocketToServiceRecord(
+                PRINTER_UUID
+            );
+
+        captainBluetoothSocket.connect();
+
+        captainOutputStream =
+            captainBluetoothSocket.getOutputStream();
+
+        return "CONNECTED";
+
+    } catch (Exception e) {
+
+        closeCaptainPrinter();
+
+        return "ERROR: " + e.getMessage();
+    }
+}
+@JavascriptInterface
+public String printCaptain(String data) {
+
+    try {
+
+        if (captainOutputStream == null) {
+            return "ERROR: Captain Order printer is not connected.";
+        }
+
+        captainOutputStream.write(
+            data.getBytes("UTF-8")
+        );
+
+        captainOutputStream.flush();
+
+        return "PRINTED";
+
+    } catch (Exception e) {
+
+        return "ERROR: " + e.getMessage();
+    }
+}
+
+@JavascriptInterface
+public void disconnectCaptain() {
+    closeCaptainPrinter();
+}
 
         @JavascriptInterface
         public String print(String data) {
@@ -734,7 +799,23 @@ webView.addJavascriptInterface(
         outputStream = null;
         bluetoothSocket = null;
     }
+private void closeCaptainPrinter() {
 
+    try {
+        if (captainOutputStream != null) {
+            captainOutputStream.close();
+            captainOutputStream = null;
+        }
+
+        if (captainBluetoothSocket != null) {
+            captainBluetoothSocket.close();
+            captainBluetoothSocket = null;
+        }
+
+    } catch (Exception e) {
+        e.printStackTrace();
+    }
+}
 
     // =====================================
     // ACTIVITY RESULT
@@ -890,6 +971,7 @@ webView.addJavascriptInterface(
     protected void onDestroy() {
 
         closePrinter();
+        closeCaptainPrinter();
 
         super.onDestroy();
     }
