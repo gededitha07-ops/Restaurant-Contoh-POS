@@ -4913,15 +4913,38 @@ function autoConnectPrinters(){
 
     let printers = [];
 
-    try{
-        const result = window.AndroidPrinter.getPairedPrinters();
+try{
 
-        if(!result.startsWith('ERROR:')){
-            printers = JSON.parse(result);
-        }
-    }catch(e){
-        printers = [];
+    const result = window.AndroidPrinter.getPairedPrinters();
+
+    if(typeof result !== 'string'){
+        throw new Error('Invalid Android printer response');
     }
+
+    if(!result.startsWith('ERROR:')){
+
+        printers = JSON.parse(result);
+
+        if(
+            !Array.isArray(printers) ||
+            printers.some(printer =>
+                !printer ||
+                typeof printer.name !== 'string' ||
+                !printer.name.trim() ||
+                typeof printer.address !== 'string' ||
+                !printer.address.trim()
+            )
+        ){
+            throw new Error('Invalid printer data');
+        }
+    }
+
+}catch(error){
+
+    console.error('Auto connect printer error:', error);
+
+    printers = [];
+}
 
     // PRINTER 1 - RECEIPT
     if(receiptAddress){
