@@ -4716,7 +4716,12 @@ function connectPrinter(){
 
     const result = window.AndroidPrinter.getPairedPrinters();
 
-    if(result.startsWith('ERROR:')){
+if(typeof result !== 'string'){
+    alert('Invalid response from Android Bluetooth service.');
+    return;
+}
+
+if(result.startsWith('ERROR:')){
         alert(result);
         return;
     }
