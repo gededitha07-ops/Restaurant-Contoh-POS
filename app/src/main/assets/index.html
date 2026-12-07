@@ -1845,16 +1845,47 @@ function renderCart(){
     totalBox.textContent='Rp '+total.toLocaleString('id-ID');
 }
 
-function changeQuantity(index,amount){
-    cart[index].quantity+=amount;
 
-    if(cart[index].quantity<=0){
-        cart.splice(index,1);
+function changeQuantity(index,amount){
+
+    const item = cart[index];
+
+    if(!item){
+        return;
     }
+
+    const product = products[item.productIndex];
+
+    if(!product){
+        alert('Product not found.');
+        return;
+    }
+
+    const newQuantity = Number(item.quantity) + Number(amount);
+
+    if(newQuantity <= 0){
+        cart.splice(index,1);
+        renderCart();
+        return;
+    }
+
+    if(product.stockMode === 'with'){
+
+        const availableStock = Number(product.stockQuantity);
+
+        if(
+            !Number.isFinite(availableStock) ||
+            newQuantity > availableStock
+        ){
+            alert('Insufficient stock for ' + product.name);
+            return;
+        }
+    }
+
+    item.quantity = newQuantity;
 
     renderCart();
 }
-
 function removeCartItem(index){
     cart.splice(index,1);
     renderCart();
