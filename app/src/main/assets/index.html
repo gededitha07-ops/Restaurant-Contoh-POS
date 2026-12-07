@@ -5037,15 +5037,33 @@ function testCaptainPrinter(){
         'Paper Width: 58 mm\n' +
         '--------------------------------\n\n\n';
 
-    const result =
-        window.AndroidPrinter.printCaptain(output);
+    try{
 
-    if(result === 'PRINTED'){
-        alert('Captain Order test print successful!');
-    }else{
-        alert(result);
+        const result =
+            window.AndroidPrinter.printCaptain(output);
+
+        if(result === 'PRINTED'){
+
+            alert('Captain Order test print successful!');
+
+        }else if(typeof result === 'string'){
+
+            alert(result);
+
+        }else{
+
+            alert('Printer returned an invalid response.');
+        }
+
+    }catch(error){
+
+        console.error('Captain printer test error:', error);
+
+        alert('Failed to print Captain Order test. Please check the printer connection.');
     }
 }
+
+
     
 function printCaptainOrderDelta(order){
 
