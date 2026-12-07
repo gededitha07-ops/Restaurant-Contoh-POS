@@ -5184,6 +5184,7 @@ const restaurantName =
 }
 
 
+
 function testPrinter(){
 
     if(!window.AndroidPrinter){
@@ -5191,13 +5192,19 @@ function testPrinter(){
         return;
     }
 
-    const width = document.getElementById('printerWidth').value;
-    const printerName = document.getElementById('printerName').value;
+    const width =
+        document.getElementById('printerWidth').value;
 
-    const status = document.getElementById('printerStatus').textContent;
+    const status =
+        document.getElementById('printerStatus').textContent;
 
     if(!status.includes('Connected')){
         alert('Please connect the printer first.');
+        return;
+    }
+
+    if(width !== '58' && width !== '80'){
+        alert('Invalid printer paper width.');
         return;
     }
 
@@ -5217,14 +5224,32 @@ function testPrinter(){
         'Test Print Successful\n' +
         line + '\n\n\n';
 
-    const result = window.AndroidPrinter.print(testData);
+    try{
 
-    if(result === 'PRINTED'){
-        alert('Test print sent successfully!');
-    }else{
-        alert(result);
+        const result =
+            window.AndroidPrinter.print(testData);
+
+        if(result === 'PRINTED'){
+
+            alert('Test print sent successfully!');
+
+        }else if(typeof result === 'string'){
+
+            alert(result);
+
+        }else{
+
+            alert('Printer returned an invalid response.');
+        }
+
+    }catch(error){
+
+        console.error('Receipt printer test error:', error);
+
+        alert('Failed to print test receipt. Please check the printer connection.');
     }
 }
+
 
 loadPrinterSettings();
 
