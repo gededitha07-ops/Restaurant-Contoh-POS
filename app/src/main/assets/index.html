@@ -2575,10 +2575,47 @@ try{
 
 }catch(error){
 
+    // Restore original data in memory
+    products = JSON.parse(paymentSnapshot.products);
+    transactions = JSON.parse(paymentSnapshot.transactions);
+    heldOrders = JSON.parse(paymentSnapshot.heldOrders);
+    editingHeldOrder = paymentSnapshot.editingHeldOrder;
+
+    // Restore original data in localStorage
+    try{
+
+        localStorage.setItem(
+            'restaurantProducts',
+            paymentSnapshot.products
+        );
+
+        localStorage.setItem(
+            'restaurantTransactions',
+            paymentSnapshot.transactions
+        );
+
+        localStorage.setItem(
+            'restaurantHeldOrders',
+            paymentSnapshot.heldOrders
+        );
+
+        if(paymentSnapshot.lastBillNo === null){
+            localStorage.removeItem('lastBillNo');
+        }else{
+            localStorage.setItem(
+                'lastBillNo',
+                paymentSnapshot.lastBillNo
+            );
+        }
+
+    }catch(restoreError){
+        console.error('Payment rollback failed:', restoreError);
+    }
+
     paymentInProgress = false;
 
     alert(
-        'Payment could not be saved. Please check device storage. No receipt will be printed.'
+        'Payment could not be saved. Original data has been restored where possible. Please check device storage.'
     );
 
     return;
