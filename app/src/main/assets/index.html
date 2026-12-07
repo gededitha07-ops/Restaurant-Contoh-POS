@@ -3855,6 +3855,9 @@ const backup = {
     transactions: transactions,
     heldOrders: heldOrders,
 
+    ownerPin: localStorage.getItem('ownerPin') || '1234',
+    cashierPin: localStorage.getItem('cashierPin') || '0000',
+
     settings: JSON.parse(
         localStorage.getItem('restaurantSettings') || '{}'
     ),
