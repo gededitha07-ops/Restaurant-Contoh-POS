@@ -4646,9 +4646,30 @@ function savePrinterSettings(){
 }
 
 function loadPrinterSettings(){
-    const settings = JSON.parse(
-        localStorage.getItem('restaurantPrinterSettings') || '{}'
-    );
+
+    let settings = {};
+
+    try{
+
+        const savedSettings = JSON.parse(
+            localStorage.getItem('restaurantPrinterSettings') || '{}'
+        );
+
+        if(
+            !savedSettings ||
+            typeof savedSettings !== 'object' ||
+            Array.isArray(savedSettings)
+        ){
+            throw new Error('Invalid printer settings data');
+        }
+
+        settings = savedSettings;
+
+    }catch(error){
+
+        console.error('Printer settings error:', error);
+        return;
+    }
 
     if(settings.width){
         document.getElementById('printerWidth').value = settings.width;
