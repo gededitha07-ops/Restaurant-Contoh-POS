@@ -2510,10 +2510,6 @@ const newBillNo = (
     ? getBillNumberValue(heldOrderForPayment.billNo)
     : getHighestBillNo() + 1;
 
-localStorage.setItem(
-    'lastBillNo',
-    String(Math.max(getHighestBillNo(), newBillNo))
-);
 
 
 const transaction={
@@ -2546,10 +2542,6 @@ if(editingHeldOrder!==null){
 
     editingHeldOrder=null;
 
-    localStorage.setItem(
-        'restaurantHeldOrders',
-        JSON.stringify(heldOrders)
-    );
 }
 
 try{
@@ -2568,6 +2560,11 @@ try{
         'restaurantHeldOrders',
         JSON.stringify(heldOrders)
     );
+    
+    localStorage.setItem(
+    'lastBillNo',
+    String(Math.max(getHighestBillNo(), newBillNo))
+);
 
 }catch(error){
 
