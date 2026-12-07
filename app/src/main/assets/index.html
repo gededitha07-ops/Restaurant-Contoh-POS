@@ -2446,8 +2446,27 @@ if(editingHeldOrder !== null){
         captainOrder.guest = guest;
 
         // Print only new items or additional quantities
-        captainPrintResult = printCaptainOrderDelta(captainOrder);
+        try{
 
+    captainPrintResult = printCaptainOrderDelta(captainOrder);
+
+}catch(error){
+
+    products = JSON.parse(paymentSnapshot.products);
+    transactions = JSON.parse(paymentSnapshot.transactions);
+    heldOrders = JSON.parse(paymentSnapshot.heldOrders);
+    editingHeldOrder = paymentSnapshot.editingHeldOrder;
+
+    paymentInProgress = false;
+
+    console.error('Captain Order print error:', error);
+
+    alert(
+        'Captain Order printing failed. Payment was cancelled. Please check the printer and try again.'
+    );
+
+    return;
+}
         if(
             captainPrintResult !== 'PRINTED' &&
             captainPrintResult !== 'NO_NEW_ITEMS'
