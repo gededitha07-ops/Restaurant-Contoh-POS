@@ -4071,8 +4071,13 @@ function deleteProduct(index){
     if(!confirmDelete)return;
 
     if(editingProductIndex === index){
-        editingProductIndex = null;
-    }
+    editingProductIndex = null;
+}else if(
+    editingProductIndex !== null &&
+    editingProductIndex > index
+){
+    editingProductIndex--;
+}
 
     products.splice(index,1);
 
