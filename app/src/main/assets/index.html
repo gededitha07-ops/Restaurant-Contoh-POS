@@ -2248,8 +2248,15 @@ function getHighestBillNo(list = transactions){
 
     return Math.max(savedNumber, 0, ...transactionNumbers);
 }
+    
+let paymentInProgress = false;
+    function completePayment(){
 
-function completePayment(){
+    if(paymentInProgress){
+        alert('Payment is already being processed.');
+        return;
+    }
+
     if(cart.length===0){
         alert('No items in order.');
         return;
@@ -2304,6 +2311,7 @@ function completePayment(){
     const tax=Math.round(subtotal*taxRate/100);
     const service=Math.round(subtotal*serviceRate/100);
     const total=subtotal+tax+service;
+      paymentInProgress = true;  
     
 
 // Check and print any Captain Order items not printed yet
@@ -2443,6 +2451,7 @@ if(editingHeldOrder!==null){
 
 localStorage.setItem('restaurantProducts',JSON.stringify(products));
 localStorage.setItem('restaurantTransactions',JSON.stringify(transactions));
+paymentInProgress = false;        
 
 updateDashboard();
 renderHeldOrders();
