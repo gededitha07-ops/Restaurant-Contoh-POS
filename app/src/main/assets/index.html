@@ -2552,9 +2552,35 @@ if(editingHeldOrder!==null){
     );
 }
 
-localStorage.setItem('restaurantProducts',JSON.stringify(products));
-localStorage.setItem('restaurantTransactions',JSON.stringify(transactions));
-paymentInProgress = false;        
+try{
+
+    localStorage.setItem(
+        'restaurantProducts',
+        JSON.stringify(products)
+    );
+
+    localStorage.setItem(
+        'restaurantTransactions',
+        JSON.stringify(transactions)
+    );
+
+    localStorage.setItem(
+        'restaurantHeldOrders',
+        JSON.stringify(heldOrders)
+    );
+
+}catch(error){
+
+    paymentInProgress = false;
+
+    alert(
+        'Payment could not be saved. Please check device storage. No receipt will be printed.'
+    );
+
+    return;
+}
+
+paymentInProgress = false;     
 
 updateDashboard();
 renderHeldOrders();
