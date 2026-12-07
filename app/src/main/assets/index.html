@@ -2397,9 +2397,20 @@ if(
         localStorage.getItem('restaurantSettings') || '{}'
     );
 
-    const taxRate=Number(settings.tax) || 0;
-    const serviceRate=Number(settings.service) || 0;
+    const taxRate = Number(settings.tax ?? 0);
+const serviceRate = Number(settings.service ?? 0);
 
+if(
+    !Number.isFinite(taxRate) ||
+    taxRate < 0 ||
+    taxRate > 100 ||
+    !Number.isFinite(serviceRate) ||
+    serviceRate < 0 ||
+    serviceRate > 100
+){
+    alert('Invalid tax or service settings. Please check Settings.');
+    return;
+}
     const tax=Math.round(subtotal*taxRate/100);
     const service=Math.round(subtotal*serviceRate/100);
     const total=subtotal+tax+service;
