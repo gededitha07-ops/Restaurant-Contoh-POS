@@ -4797,7 +4797,24 @@ function connectCaptainPrinter(){
         return;
     }
 
-    const printers = JSON.parse(result);
+    let printers = [];
+
+try{
+
+    printers = JSON.parse(result);
+
+    if(!Array.isArray(printers)){
+        throw new Error('Invalid printer list');
+    }
+
+}catch(error){
+
+    console.error('Captain printer list error:', error);
+
+    alert('Unable to read the Captain Order printer list. Please try again.');
+
+    return;
+}
 
     if(printers.length === 0){
         alert('No paired Bluetooth printer found.');
