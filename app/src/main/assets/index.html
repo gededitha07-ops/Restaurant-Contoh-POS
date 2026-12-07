@@ -2393,9 +2393,34 @@ if(
         });
     }
 
-    const settings=JSON.parse(
+   let settings = {};
+
+try{
+
+    const savedSettings = JSON.parse(
         localStorage.getItem('restaurantSettings') || '{}'
     );
+
+    if(
+        !savedSettings ||
+        typeof savedSettings !== 'object' ||
+        Array.isArray(savedSettings)
+    ){
+        throw new Error('Invalid settings data');
+    }
+
+    settings = savedSettings;
+
+}catch(error){
+
+    console.error('Payment settings error:', error);
+
+    alert(
+        'Settings data is damaged. Please check Settings before processing payment.'
+    );
+
+    return;
+} 
 
     const taxRate = Number(settings.tax ?? 0);
 const serviceRate = Number(settings.service ?? 0);
