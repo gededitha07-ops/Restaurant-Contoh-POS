@@ -1414,25 +1414,52 @@ function changePIN(){
 }
 
 
+
 function showPage(id,btn){
+
+    const role = sessionStorage.getItem('posRole');
+
+    if(role !== 'Owner' && role !== 'Cashier'){
+        alert('Please login before opening a page.');
+        return;
+    }
+
+    const ownerOnlyPages = [
+        'products',
+        'categories',
+        'settings'
+    ];
+
+    if(role === 'Cashier' && ownerOnlyPages.includes(id)){
+        alert('This menu is only available to Owner.');
+        return;
+    }
+
+    const page = document.getElementById(id);
+
+    if(!page || !page.classList.contains('page')){
+        alert('Page not found.');
+        return;
+    }
 
     document.querySelectorAll('.page').forEach(p=>{
         p.classList.remove('active');
     });
 
-    document.getElementById(id).classList.add('active');
+    page.classList.add('active');
 
     document.querySelectorAll('nav button').forEach(b=>{
         b.classList.remove('active');
     });
 
-    btn.classList.add('active');
+    if(btn && typeof btn.classList !== 'undefined'){
+        btn.classList.add('active');
+    }
 
     if(id === 'history'){
         renderTransactionHistory();
     }
 }
-
 let products=JSON.parse(localStorage.getItem('restaurantProducts')||'[]');
 let editingProductIndex=null;
 let cart=[];
