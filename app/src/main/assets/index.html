@@ -3969,6 +3969,20 @@ if(backup.categories.some(category =>
 )){
     throw new Error('Invalid category data in backup');
 }
+        // Validate tax and service settings
+const backupTax = Number(backup.settings.tax ?? 0);
+const backupService = Number(backup.settings.service ?? 0);
+
+if(
+    !Number.isFinite(backupTax) ||
+    backupTax < 0 ||
+    backupTax > 100 ||
+    !Number.isFinite(backupService) ||
+    backupService < 0 ||
+    backupService > 100
+){
+    throw new Error('Invalid tax or service settings in backup');
+}
         // Validate transaction data
 if(backup.transactions.some(transaction =>
     !transaction ||
