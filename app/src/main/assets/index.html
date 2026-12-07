@@ -3848,7 +3848,41 @@ function backupData(){
         alert('Only Owner can backup data.');
         return;
     }
+let savedSettings = {};
+let savedPrinterSettings = {};
 
+try{
+    const settingsData = JSON.parse(
+        localStorage.getItem('restaurantSettings') || '{}'
+    );
+
+    const printerData = JSON.parse(
+        localStorage.getItem('restaurantPrinterSettings') || '{}'
+    );
+
+    if(
+        !settingsData ||
+        typeof settingsData !== 'object' ||
+        Array.isArray(settingsData)
+    ){
+        throw new Error('Invalid settings data');
+    }
+
+    if(
+        !printerData ||
+        typeof printerData !== 'object' ||
+        Array.isArray(printerData)
+    ){
+        throw new Error('Invalid printer settings data');
+    }
+
+    savedSettings = settingsData;
+    savedPrinterSettings = printerData;
+
+}catch(error){
+    alert('Backup failed: Settings data is damaged. Please check Settings first.');
+    return;
+}
 const backup = {
     products: products,
     categories: categories,
@@ -3858,13 +3892,9 @@ const backup = {
     ownerPin: localStorage.getItem('ownerPin') || '1234',
     cashierPin: localStorage.getItem('cashierPin') || '0000',
 
-    settings: JSON.parse(
-        localStorage.getItem('restaurantSettings') || '{}'
-    ),
+    settings: savedSettings,
 
-    printerSettings: JSON.parse(
-        localStorage.getItem('restaurantPrinterSettings') || '{}'
-    ),
+    printerSettings: savedPrinterSettings,
 
     receiptPrinterAddress:
         localStorage.getItem('restaurantPrinterAddress') || '',
