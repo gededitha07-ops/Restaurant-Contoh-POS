@@ -4999,6 +4999,7 @@ try{
     }
 }
 
+
 function disconnectCaptainPrinter(){
 
     if(!window.AndroidPrinter){
@@ -5006,18 +5007,36 @@ function disconnectCaptainPrinter(){
         return;
     }
 
-    window.AndroidPrinter.disconnectCaptain();
+    try{
 
-    document.getElementById('captainPrinterName').value = '';
+        const result =
+            window.AndroidPrinter.disconnectCaptain();
 
-    document.getElementById('captainPrinterStatus').textContent =
-        'Status: Not Connected';
+        if(
+            typeof result === 'string' &&
+            result.startsWith('ERROR:')
+        ){
+            alert(result);
+            return;
+        }
 
-    localStorage.removeItem(
-        'restaurantCaptainPrinterAddress'
-    );
+        document.getElementById('captainPrinterName').value = '';
 
-    alert('Captain Order printer disconnected.');
+        document.getElementById('captainPrinterStatus').textContent =
+            'Status: Not Connected';
+
+        localStorage.removeItem(
+            'restaurantCaptainPrinterAddress'
+        );
+
+        alert('Captain Order printer disconnected.');
+
+    }catch(error){
+
+        console.error('Disconnect Captain printer error:', error);
+
+        alert('Failed to disconnect Captain Order printer.');
+    }
 }
 
 function testCaptainPrinter(){
