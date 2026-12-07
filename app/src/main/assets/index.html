@@ -3917,7 +3917,31 @@ function handleRestoreJson(jsonText){
            !backup.settings ||
            typeof backup.settings !== 'object' ||
            Array.isArray(backup.settings)){
-            throw new Error('Invalid backup');
+                        throw new Error('Invalid backup');
+        }
+
+        // Validate restored PINs when available
+        if(
+            backup.ownerPin !== undefined &&
+            !/^\d{4,6}$/.test(String(backup.ownerPin))
+        ){
+            throw new Error('Invalid Owner PIN in backup');
+        }
+
+        if(
+            backup.cashierPin !== undefined &&
+            !/^\d{4,6}$/.test(String(backup.cashierPin))
+        ){
+            throw new Error('Invalid Cashier PIN in backup');
+        }
+
+        // Restore PINs from backup
+        if(backup.ownerPin !== undefined){
+            localStorage.setItem('ownerPin', String(backup.ownerPin));
+        }
+
+        if(backup.cashierPin !== undefined){
+            localStorage.setItem('cashierPin', String(backup.cashierPin));
         }
 
         products = backup.products;
