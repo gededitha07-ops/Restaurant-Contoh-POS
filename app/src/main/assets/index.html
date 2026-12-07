@@ -3939,14 +3939,37 @@ alert('Settings saved successfully!');
     }
 }
 function updateRestaurantDisplay(){
-    const settings = JSON.parse(
-        localStorage.getItem('restaurantSettings') || '{}'
-    );
+
+    let settings = {};
+
+    try{
+
+        const savedSettings = JSON.parse(
+            localStorage.getItem('restaurantSettings') || '{}'
+        );
+
+        if(
+            !savedSettings ||
+            typeof savedSettings !== 'object' ||
+            Array.isArray(savedSettings)
+        ){
+            throw new Error('Invalid restaurant settings data');
+        }
+
+        settings = savedSettings;
+
+    }catch(error){
+
+        console.error('Restaurant display settings error:', error);
+    }
 
     const name = settings.restaurantName || 'Restaurant Name';
 
-    document.getElementById('headerRestaurantName').textContent =
-        name + ' POS';
+    const headerName = document.getElementById('headerRestaurantName');
+
+    if(headerName){
+        headerName.textContent = name + ' POS';
+    }
 
     const loginName = document.getElementById('loginRestaurantName');
 
