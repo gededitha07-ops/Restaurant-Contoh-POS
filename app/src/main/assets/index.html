@@ -2283,9 +2283,18 @@ let paymentInProgress = false;
             return;
         }
 
-        if(product.stockMode==='with'){
-    if(Number(product.stockQuantity)<item.quantity){
-        alert('Insufficient stock for '+product.name);
+       if(product.stockMode==='with'){
+
+    const availableStock = Number(product.stockQuantity);
+    const requestedQuantity = Number(item.quantity);
+
+    if(
+        !Number.isFinite(availableStock) ||
+        !Number.isFinite(requestedQuantity) ||
+        requestedQuantity <= 0 ||
+        availableStock < requestedQuantity
+    ){
+        alert('Insufficient or invalid stock for '+product.name);
         return;
     }
 }
