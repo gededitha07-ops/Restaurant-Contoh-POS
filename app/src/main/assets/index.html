@@ -2414,6 +2414,13 @@ if(
     const tax=Math.round(subtotal*taxRate/100);
     const service=Math.round(subtotal*serviceRate/100);
     const total=subtotal+tax+service;
+    const paymentSnapshot = {
+    products: JSON.stringify(products),
+    transactions: JSON.stringify(transactions),
+    heldOrders: JSON.stringify(heldOrders),
+    lastBillNo: localStorage.getItem('lastBillNo'),
+    editingHeldOrder: editingHeldOrder
+};    
       paymentInProgress = true;  
     
 
