@@ -2238,6 +2238,7 @@ function getBillNumberValue(value){
 }
 
 function getHighestBillNo(list = transactions){
+
     const savedNumber = Number(
         localStorage.getItem('lastBillNo') || 0
     );
@@ -2246,7 +2247,16 @@ function getHighestBillNo(list = transactions){
         getBillNumberValue(transaction.billNo)
     );
 
-    return Math.max(savedNumber, 0, ...transactionNumbers);
+    const heldOrderNumbers = heldOrders.map(order =>
+        getBillNumberValue(order.billNo || order.orderNo)
+    );
+
+    return Math.max(
+        savedNumber,
+        0,
+        ...transactionNumbers,
+        ...heldOrderNumbers
+    );
 }
     
 let paymentInProgress = false;
