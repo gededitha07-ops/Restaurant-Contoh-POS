@@ -3969,6 +3969,43 @@ if(backup.categories.some(category =>
 )){
     throw new Error('Invalid category data in backup');
 }
+        // Validate transaction data
+if(backup.transactions.some(transaction =>
+    !transaction ||
+    typeof transaction !== 'object' ||
+    Array.isArray(transaction) ||
+    !Array.isArray(transaction.items) ||
+    !Number.isFinite(Number(transaction.total)) ||
+    Number(transaction.total) < 0 ||
+    transaction.items.some(item =>
+        !item ||
+        typeof item.name !== 'string' ||
+        !Number.isFinite(Number(item.price)) ||
+        Number(item.price) <= 0 ||
+        !Number.isFinite(Number(item.quantity)) ||
+        Number(item.quantity) <= 0
+    )
+)){
+    throw new Error('Invalid transaction data in backup');
+}
+
+// Validate Held Orders
+if(backup.heldOrders.some(order =>
+    !order ||
+    typeof order !== 'object' ||
+    Array.isArray(order) ||
+    !Array.isArray(order.items) ||
+    order.items.some(item =>
+        !item ||
+        !Number.isInteger(Number(item.productIndex)) ||
+        Number(item.productIndex) < 0 ||
+        Number(item.productIndex) >= backup.products.length ||
+        !Number.isFinite(Number(item.quantity)) ||
+        Number(item.quantity) <= 0
+    )
+)){
+    throw new Error('Invalid Held Order data in backup');
+}
 
         // Validate restored PINs when available
         if(
