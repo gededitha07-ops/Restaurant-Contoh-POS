@@ -4123,7 +4123,20 @@ const name=document.getElementById('productName').value.trim();
 const price=document.getElementById('productPrice').value;
 const category=document.getElementById('productCategory').value;
 const file=document.getElementById('productImage').files[0];
-if(!name||!price){alert('Please enter product name and price.');return;}
+const numericPrice = Number(price);
+
+if(!name || price.trim() === ''){
+    alert('Please enter product name and price.');
+    return;
+}
+
+if(
+    !Number.isFinite(numericPrice) ||
+    numericPrice <= 0
+){
+    alert('Please enter a valid product price greater than zero.');
+    return;
+}
 const save=image=>{
 
 const stockMode =
@@ -4145,7 +4158,7 @@ if (stockMode === 'with' &&
 
 const productData={
     name:name,
-    price:Number(price),
+    price:numericPrice,
     category:category,
     image:image || (editingProductIndex!==null
         ? products[editingProductIndex].image || ''
