@@ -4048,27 +4048,64 @@ function editProduct(index){
 }
 
 function deleteProduct(index){
-    const confirmDelete=confirm(
+
+    const isUsedInCart = cart.some(
+        item => item.productIndex === index
+    );
+
+    const isUsedInHeldOrder = heldOrders.some(order =>
+        order.items.some(item => item.productIndex === index)
+    );
+
+    if(isUsedInCart || isUsedInHeldOrder){
+        alert(
+            'This product is being used in an active or held order. Please complete or remove the order first.'
+        );
+        return;
+    }
+
+    const confirmDelete = confirm(
         'Are you sure you want to delete this product?'
     );
 
     if(!confirmDelete)return;
 
-    if(editingProductIndex===index){
-        editingProductIndex=null;
+    if(editingProductIndex === index){
+        editingProductIndex = null;
     }
 
     products.splice(index,1);
+
+    cart.forEach(item=>{
+        if(item.productIndex > index){
+            item.productIndex--;
+        }
+    });
+
+    heldOrders.forEach(order=>{
+        order.items.forEach(item=>{
+            if(item.productIndex > index){
+                item.productIndex--;
+            }
+        });
+    });
 
     localStorage.setItem(
         'restaurantProducts',
         JSON.stringify(products)
     );
 
-  renderProducts();
-  updateDashboard();
+    localStorage.setItem(
+        'restaurantHeldOrders',
+        JSON.stringify(heldOrders)
+    );
 
-alert('Product deleted.');
+    renderProducts();
+    renderCart();
+    renderHeldOrders();
+    updateDashboard();
+
+    alert('Product deleted.');
 }
 
 function addProduct(){
