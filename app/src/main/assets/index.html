@@ -3731,9 +3731,28 @@ text += '\x1B\x61\x00';
 }
 
 async function saveSettings(){
-    const settings = JSON.parse(
-        localStorage.getItem('restaurantSettings') || '{}'
-    );
+
+    let settings = {};
+
+    try{
+        const savedSettings = localStorage.getItem('restaurantSettings');
+
+        if(savedSettings){
+            const parsedSettings = JSON.parse(savedSettings);
+
+            if(
+                parsedSettings &&
+                typeof parsedSettings === 'object' &&
+                !Array.isArray(parsedSettings)
+            ){
+                settings = parsedSettings;
+            }
+        }
+
+    }catch(error){
+        alert('Settings data is damaged. Please reload the app before saving.');
+        return;
+    }
 
     settings.restaurantName =
         document.getElementById('settingRestaurantName').value.trim()
