@@ -4721,7 +4721,24 @@ function connectPrinter(){
         return;
     }
 
-    const printers = JSON.parse(result);
+    let printers = [];
+
+try{
+
+    printers = JSON.parse(result);
+
+    if(!Array.isArray(printers)){
+        throw new Error('Invalid printer list');
+    }
+
+}catch(error){
+
+    console.error('Bluetooth printer list error:', error);
+
+    alert('Unable to read the Bluetooth printer list. Please try again.');
+
+    return;
+}
 
     if(printers.length === 0){
         alert('No paired Bluetooth printer found. Please pair your printer in Android Settings first.');
