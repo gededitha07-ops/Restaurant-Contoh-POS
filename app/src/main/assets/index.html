@@ -3949,18 +3949,28 @@ function handleRestoreJson(jsonText){
         transactions = backup.transactions;
         heldOrders = backup.heldOrders;
 
-        // Cari nomor Bill tertinggi dari backup
-        const highestTransactionBill = Math.max(
-            0,
-            ...transactions.map(transaction =>
-                getBillNumberValue(transaction.billNo)
-            )
-        );
+        // Cari nomor Bill tertinggi dari transaksi
+const highestTransactionBill = Math.max(
+    0,
+    ...transactions.map(transaction =>
+        getBillNumberValue(transaction.billNo)
+    )
+);
 
-        const restoredLastBillNo = Math.max(
-            Number(backup.lastBillNo) || 0,
-            highestTransactionBill
-        );
+// Cari nomor Bill tertinggi dari Held Orders
+const highestHeldOrderBill = Math.max(
+    0,
+    ...heldOrders.map(order =>
+        getBillNumberValue(order.billNo || order.orderNo)
+    )
+);
+
+// Pulihkan nomor Bill tertinggi dari seluruh data
+const restoredLastBillNo = Math.max(
+    Number(backup.lastBillNo) || 0,
+    highestTransactionBill,
+    highestHeldOrderBill
+);
 
         // Simpan seluruh data
         localStorage.setItem(
