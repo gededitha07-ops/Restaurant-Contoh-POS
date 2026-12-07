@@ -3947,8 +3947,28 @@ function handleRestoreJson(jsonText){
            !backup.settings ||
            typeof backup.settings !== 'object' ||
            Array.isArray(backup.settings)){
-                        throw new Error('Invalid backup');
+           throw new Error('Invalid backup');
         }
+        // Validate product data
+if(backup.products.some(product =>
+    !product ||
+    typeof product !== 'object' ||
+    Array.isArray(product) ||
+    typeof product.name !== 'string' ||
+    !product.name.trim() ||
+    !Number.isFinite(Number(product.price)) ||
+    Number(product.price) <= 0
+)){
+    throw new Error('Invalid product data in backup');
+}
+
+// Validate category data
+if(backup.categories.some(category =>
+    typeof category !== 'string' ||
+    !category.trim()
+)){
+    throw new Error('Invalid category data in backup');
+}
 
         // Validate restored PINs when available
         if(
