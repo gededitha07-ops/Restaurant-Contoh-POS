@@ -2353,6 +2353,18 @@ let paymentInProgress = false;
             alert('A product in this order is no longer available.');
             return;
         }
+        const itemPrice = Number(product.price);
+const itemQuantity = Number(item.quantity);
+
+if(
+    !Number.isFinite(itemPrice) ||
+    itemPrice <= 0 ||
+    !Number.isFinite(itemQuantity) ||
+    itemQuantity <= 0
+){
+    alert('Invalid product price or quantity. Please check the order.');
+    return;
+}
 
        if(product.stockMode==='with'){
 
@@ -2370,7 +2382,7 @@ let paymentInProgress = false;
     }
 }
 
-        const itemSubtotal=Number(product.price)*item.quantity;
+       const itemSubtotal = itemPrice * itemQuantity; 
         subtotal+=itemSubtotal;
 
         items.push({
