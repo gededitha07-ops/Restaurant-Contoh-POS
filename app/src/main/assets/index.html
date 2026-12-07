@@ -3733,11 +3733,34 @@ async function saveSettings(){
 settings.restaurantPhone =
     document.getElementById('settingRestaurantPhone').value.trim();
 
-    settings.tax =
-        Number(document.getElementById('settingTax').value) || 0;
+    const taxInput = document.getElementById('settingTax').value;
+const serviceInput = document.getElementById('settingService').value;
 
-    settings.service =
-        Number(document.getElementById('settingService').value) || 0;
+const taxValue = Number(taxInput);
+const serviceValue = Number(serviceInput);
+
+if(
+    taxInput.trim() === '' ||
+    !Number.isFinite(taxValue) ||
+    taxValue < 0 ||
+    taxValue > 100
+){
+    alert('Tax must be between 0 and 100 percent.');
+    return;
+}
+
+if(
+    serviceInput.trim() === '' ||
+    !Number.isFinite(serviceValue) ||
+    serviceValue < 0 ||
+    serviceValue > 100
+){
+    alert('Service charge must be between 0 and 100 percent.');
+    return;
+}
+
+settings.tax = taxValue;
+settings.service = serviceValue;
 
     const logoInput = document.getElementById('settingLogo');
     const file = logoInput.files[0];
