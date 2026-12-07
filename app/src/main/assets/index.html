@@ -2198,28 +2198,33 @@ function reprintPaymentReceipt(transaction){
     }
 }
     
-
-
 function resumeHeldOrder(index){
 
-    const order=heldOrders[index];
+    const order = heldOrders[index];
 
     if(!order)return;
 
-    editingHeldOrder=order.id;
+    if(cart.length > 0){
+        alert(
+            'Please hold or clear the current order before resuming another order.'
+        );
+        return;
+    }
 
-    cart=order.items.map(item=>({
+    editingHeldOrder = order.id;
+
+    cart = order.items.map(item=>({
         productIndex:item.productIndex,
         quantity:item.quantity
     }));
 
-    document.getElementById('orderStaffName').value=order.staff;
-    document.getElementById('orderRoomNumber').value=order.room;
-    document.getElementById('orderGuestName').value=order.guest;
+    document.getElementById('orderStaffName').value = order.staff || '';
+    document.getElementById('orderRoomNumber').value = order.room || '';
+    document.getElementById('orderGuestName').value = order.guest || '';
 
     renderCart();
 
-    const orderButton=document.querySelector(
+    const orderButton = document.querySelector(
         'nav button[onclick*="orders"]'
     );
 
