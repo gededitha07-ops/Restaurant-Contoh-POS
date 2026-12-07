@@ -1752,9 +1752,34 @@ function renderProducts(){
 }
 
 function addToCart(index){
-    const product=products[index];
 
-    const existing=cart.find(item=>item.productIndex===index);
+    const product = products[index];
+
+    if(!product){
+        alert('Product not found.');
+        return;
+    }
+
+    const existing = cart.find(
+        item => item.productIndex === index
+    );
+
+    const requestedQuantity = existing
+        ? Number(existing.quantity) + 1
+        : 1;
+
+    if(product.stockMode === 'with'){
+
+        const availableStock = Number(product.stockQuantity);
+
+        if(
+            !Number.isFinite(availableStock) ||
+            availableStock < requestedQuantity
+        ){
+            alert('Insufficient or invalid stock for ' + product.name);
+            return;
+        }
+    }
 
     if(existing){
         existing.quantity++;
