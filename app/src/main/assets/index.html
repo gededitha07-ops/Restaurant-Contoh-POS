@@ -3983,6 +3983,46 @@ if(
 ){
     throw new Error('Invalid tax or service settings in backup');
 }
+        // Validate printer settings
+if(backup.printerSettings !== undefined){
+
+    const printer = backup.printerSettings;
+
+    if(
+        !printer ||
+        typeof printer !== 'object' ||
+        Array.isArray(printer) ||
+        (
+            printer.width !== undefined &&
+            !['58', '80', '58mm', '80mm'].includes(String(printer.width))
+        ) ||
+        (
+            printer.connection !== undefined &&
+            typeof printer.connection !== 'string'
+        ) ||
+        (
+            printer.name !== undefined &&
+            typeof printer.name !== 'string'
+        )
+    ){
+        throw new Error('Invalid printer settings in backup');
+    }
+}
+
+// Validate printer addresses
+if(
+    backup.receiptPrinterAddress !== undefined &&
+    typeof backup.receiptPrinterAddress !== 'string'
+){
+    throw new Error('Invalid receipt printer address');
+}
+
+if(
+    backup.captainPrinterAddress !== undefined &&
+    typeof backup.captainPrinterAddress !== 'string'
+){
+    throw new Error('Invalid Captain Order printer address');
+}
         // Validate transaction data
 if(backup.transactions.some(transaction =>
     !transaction ||
