@@ -4812,9 +4812,18 @@ try{
 
     printers = JSON.parse(result);
 
-    if(!Array.isArray(printers)){
-        throw new Error('Invalid printer list');
-    }
+    if(
+    !Array.isArray(printers) ||
+    printers.some(printer =>
+        !printer ||
+        typeof printer.name !== 'string' ||
+        !printer.name.trim() ||
+        typeof printer.address !== 'string' ||
+        !printer.address.trim()
+    )
+){
+    throw new Error('Invalid printer data');
+}
 
 }catch(error){
 
