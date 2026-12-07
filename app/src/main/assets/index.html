@@ -5013,9 +5013,30 @@ function printCaptainOrderDelta(order){
     }
 
    const orderNumber = order.billNo || order.orderNo || order.id; 
-    const settings = JSON.parse(
-    localStorage.getItem('restaurantSettings') || '{}'
-);
+    let settings = {};
+
+try{
+
+    const savedSettings = JSON.parse(
+        localStorage.getItem('restaurantSettings') || '{}'
+    );
+
+    if(
+        !savedSettings ||
+        typeof savedSettings !== 'object' ||
+        Array.isArray(savedSettings)
+    ){
+        throw new Error('Invalid restaurant settings data');
+    }
+
+    settings = savedSettings;
+
+}catch(error){
+
+    console.error('Captain Order settings error:', error);
+
+    return 'ERROR: Restaurant settings data is damaged.';
+}
 
 const restaurantName =
     settings.restaurantName || 'Restaurant Name';
