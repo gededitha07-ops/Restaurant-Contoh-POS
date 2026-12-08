@@ -5331,79 +5331,209 @@ function deleteProduct(index){
 }
 
 function addProduct(){
-const name=document.getElementById('productName').value.trim();
-const price=document.getElementById('productPrice').value;
-const category=document.getElementById('productCategory').value;
-const file=document.getElementById('productImage').files[0];
-const numericPrice = Number(price);
 
-if(!name || price.trim() === ''){
-    alert('Please enter product name and price.');
-    return;
+    const nameInput = document.getElementById('productName');
+    const priceInput = document.getElementById('productPrice');
+    const categoryInput = document.getElementById('productCategory');
+    const imageInput = document.getElementById('productImage');
+    const stockModeInput = document.getElementById('stockMode');
+    const stockQuantityInput = document.getElementById('stockQuantity');
+
+    if(
+        !nameInput ||
+        !priceInput ||
+        !categoryInput ||
+        !imageInput ||
+        !stockModeInput ||
+        !stockQuantityInput
+    ){
+        alert('Product form is incomplete. Please refresh the application.');
+        return;
+    }
+
+    const name = nameInput.value.trim();
+    const priceText = priceInput.value.trim();
+    const category = categoryInput.value;
+    const file = imageInput.files[0];
+    const numericPrice = Number(priceText);
+    const stockMode = stockModeInput.value;
+
+    if(!name || !priceText){
+        alert('Please enter product name and price.');
+        return;
+    }
+
+    if(
+        !Number.isFinite(numericPrice) ||
+        numericPrice <= 0
+    ){
+        alert('Please enter a valid product price greater than zero.');
+        return;
+    }
+
+    if(!category || !categories.includes(category)){
+        alert('Please select a valid product category.');
+        return;
+    }
+
+    if(stockMode !== 'with' && stockMode !== 'without'){
+        alert('Invalid stock management option.');
+        return;
+    }
+
+    const stockInput = stockQuantityInput.value.trim();
+    const stockQuantity = stockMode === 'with'
+        ? Number(stockInput)
+        : null;
+
+    if(
+        stockMode === 'with' &&
+        (
+            stockInput === '' ||
+            !Number.isInteger(stockQuantity) ||
+            stockQuantity < 0
+        )
+    ){
+        alert('Please enter a valid stock quantity.');
+        return;
+    }
+
+    if(
+        editingProductIndex !== null &&
+        (
+            !Number.isInteger(editingProductIndex) ||
+            editingProductIndex < 0 ||
+            editingProductIndex >= products.length
+        )
+    ){
+        alert('Selected product was not found.');
+        editingProductIndex = null;
+        return;
+    }
+
+    if(file){
+
+        if(!file.type || !file.type.startsWith('image/')){
+            alert('Please select a valid image file.');
+            return;
+        }
+
+        if(file.size > 2 * 1024 * 1024){
+            alert('Product image must not exceed 2 MB.');
+            return;
+        }
+    }
+
+    const oldProducts = JSON.stringify(products);
+    const oldEditingIndex = editingProductIndex;
+
+    const saveProduct = image => {
+
+        const oldImage = oldEditingIndex !== null
+            ? products[oldEditingIndex].image || ''
+            : '';
+
+        const productData = {
+            name: name,
+            price: numericPrice,
+            category: category,
+            image: image || oldImage,
+            stockMode: stockMode,
+            stockQuantity: stockQuantity
+        };
+
+        try{
+
+            if(oldEditingIndex !== null){
+                products[oldEditingIndex] = productData;
+            }else{
+                products.push(productData);
+            }
+
+            localStorage.setItem(
+                'restaurantProducts',
+                JSON.stringify(products)
+            );
+
+        }catch(error){
+
+            try{
+                products = JSON.parse(oldProducts);
+
+                localStorage.setItem(
+                    'restaurantProducts',
+                    oldProducts
+                );
+
+            }catch(restoreError){
+                console.error('Product rollback failed:', restoreError);
+            }
+
+            editingProductIndex = oldEditingIndex;
+
+            console.error('Product save failed:', error);
+
+            alert(
+                'Product could not be saved. Please check device storage.'
+            );
+
+            return;
+        }
+
+        editingProductIndex = null;
+
+        renderProducts();
+        updateDashboard();
+
+        nameInput.value = '';
+        priceInput.value = '';
+        imageInput.value = '';
+        stockModeInput.value = 'without';
+        stockQuantityInput.value = '0';
+
+        toggleDrinkStock();
+
+        alert(
+            oldEditingIndex !== null
+                ? 'Product updated successfully.'
+                : 'Product saved successfully.'
+        );
+    };
+
+    if(file){
+
+        const reader = new FileReader();
+
+        reader.onload = function(event){
+
+            if(
+                typeof event.target.result !== 'string' ||
+                !event.target.result.startsWith('data:image/')
+            ){
+                alert('Unable to read the selected product image.');
+                return;
+            }
+
+            saveProduct(event.target.result);
+        };
+
+        reader.onerror = function(){
+            alert('Failed to read product image. Please try again.');
+        };
+
+        try{
+            reader.readAsDataURL(file);
+        }catch(error){
+            console.error('Image reading error:', error);
+            alert('Unable to open the selected product image.');
+        }
+
+    }else{
+        saveProduct('');
+    }
 }
 
-if(
-    !Number.isFinite(numericPrice) ||
-    numericPrice <= 0
-){
-    alert('Please enter a valid product price greater than zero.');
-    return;
-}
-const save=image=>{
 
-const stockMode =
-    document.getElementById('stockMode').value;
-
-const stockQuantity = stockMode === 'with'
-    ? Number(document.getElementById('stockQuantity').value)
-    : null;
-
-const stockInput = document.getElementById('stockQuantity').value;
-
-if (stockMode === 'with' &&
-    (stockInput.trim() === '' ||
-     !Number.isInteger(stockQuantity) ||
-     stockQuantity < 0)) {
-    alert('Please enter a valid stock quantity.');
-    return;
-}
-
-const productData={
-    name:name,
-    price:numericPrice,
-    category:category,
-    image:image || (editingProductIndex!==null
-        ? products[editingProductIndex].image || ''
-        : ''),
-    stockMode:stockMode,
-    stockQuantity:stockQuantity
-};
-
-if(editingProductIndex!==null){
-    products[editingProductIndex]=productData;
-    editingProductIndex=null;
-    alert('Product updated.');
-}else{
-    products.push(productData);
-    alert('Product saved.');
-}
-
-localStorage.setItem('restaurantProducts',JSON.stringify(products));
-renderProducts();
-updateDashboard();
-document.getElementById('productName').value='';
-document.getElementById('productPrice').value='';
-document.getElementById('productImage').value='';
-document.getElementById('stockMode').value='without';
-document.getElementById('stockQuantity').value='0';
-toggleDrinkStock();
-};
-if(file){
-const reader=new FileReader();
-reader.onload=e=>save(e.target.result);
-reader.readAsDataURL(file);
-}else save('');
-}
   function toggleDrinkStock(){
 
     const fields =
