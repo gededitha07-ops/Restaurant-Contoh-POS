@@ -824,147 +824,152 @@ private void closeCaptainPrinter() {
     // ACTIVITY RESULT
     // =====================================
 
-    @Override
-    protected void onActivityResult(
-            int requestCode,
-            int resultCode,
-            Intent data) {
+    
+@Override
+protected void onActivityResult(
+        int requestCode,
+        int resultCode,
+        Intent data) {
 
-        super.onActivityResult(
-            requestCode,
-            resultCode,
-            data
-        );
+    super.onActivityResult(
+        requestCode,
+        resultCode,
+        data
+    );
 
+    // BACKUP
+    if (requestCode == BACKUP_REQUEST_CODE) {
 
-        // BACKUP
-
-        if (requestCode == BACKUP_REQUEST_CODE) {
-
+        try {
             if (resultCode == RESULT_OK &&
                 data != null &&
                 data.getData() != null) {
 
-                try {
-
-                    OutputStream stream =
-                        getContentResolver().openOutputStream(
-                            data.getData()
-                        );
-
-                    if (stream != null) {
-
-                        stream.write(
-                            backupJson.getBytes("UTF-8")
-                        );
-
-                        stream.close();
-
-                        android.widget.Toast.makeText(
-                            MainActivity.this,
-                            "Backup saved successfully!",
-                            android.widget.Toast.LENGTH_LONG
-                        ).show();
-                    }
-
-                } catch (Exception e) {
-
-                    android.widget.Toast.makeText(
-                        MainActivity.this,
-                        "Backup failed: " + e.getMessage(),
-                        android.widget.Toast.LENGTH_LONG
-                    ).show();
-                }
-            }
-
-            backupJson = "";
-
-            return;
-        }
-
-
-        // RESTORE
-
-        if (requestCode == RESTORE_REQUEST_CODE) {
-
-            if (resultCode == RESULT_OK &&
-                data != null &&
-                data.getData() != null) {
-
-                try {
-
-                    InputStream inputStream =
-                        getContentResolver().openInputStream(
-                            data.getData()
-                        );
-
-                    ByteArrayOutputStream buffer =
-                        new ByteArrayOutputStream();
-
-                    byte[] bytes = new byte[4096];
-
-                    int length;
-
-                    if (inputStream != null) {
-
-                        while ((length =
-                            inputStream.read(bytes)) != -1) {
-
-                            buffer.write(bytes, 0, length);
-                        }
-
-                        inputStream.close();
-                    }
-
-                    String json =
-                        buffer.toString("UTF-8");
-
-                    webView.evaluateJavascript(
-                        "handleRestoreJson(" +
-                        JSONObject.quote(json) +
-                        ");",
-                        null
+                if (backupJson == null || backupJson.trim().isEmpty()) {
+                    throw new java.io.IOException(
+                        "Backup data is empty."
                     );
-
-                } catch (Exception e) {
-
-                    android.widget.Toast.makeText(
-                        MainActivity.this,
-                        "Restore failed: " + e.getMessage(),
-                        android.widget.Toast.LENGTH_LONG
-                    ).show();
                 }
-            }
 
-            return;
-        }
+                try (OutputStream stream =
+                    getContentResolver().openOutputStream(
+                        data.getData()
+                    )) {
 
-
-        // FILE CHOOSER
-
-        if (requestCode == FILE_CHOOSER_REQUEST_CODE) {
-
-            if (filePathCallback != null) {
-
-                Uri[] results = null;
-
-                if (resultCode == RESULT_OK &&
-                    data != null) {
-
-                    Uri selectedUri = data.getData();
-
-                    if (selectedUri != null) {
-                        results = new Uri[]{selectedUri};
+                    if (stream == null) {
+                        throw new java.io.IOException(
+                            "Cannot open backup file."
+                        );
                     }
+
+                    stream.write(backupJson.getBytes("UTF-8"));
+                    stream.flush();
                 }
 
-                filePathCallback.onReceiveValue(results);
-
-                filePathCallback = null;
+                android.widget.Toast.makeText(
+                    MainActivity.this,
+                    "Backup saved successfully!",
+                    android.widget.Toast.LENGTH_LONG
+                ).show();
             }
+
+        } catch (Exception e) {
+
+            android.widget.Toast.makeText(
+                MainActivity.this,
+                "Backup failed: " + e.getMessage(),
+                android.widget.Toast.LENGTH_LONG
+            ).show();
+
+        } finally {
+            backupJson = "";
         }
+
+        return;
     }
 
+
+    // RESTORE
+    if (requestCode == RESTORE_REQUEST_CODE) {
+
+        if (resultCode == RESULT_OK &&
+            data != null &&
+            data.getData() != null) {
+
+            try (
+                InputStream inputStream =
+                    getContentResolver().openInputStream(
+                        data.getData()
+                    );
+
+                ByteArrayOutputStream buffer =
+                    new ByteArrayOutputStream()
+            ) {
+
+                if (inputStream == null) {
+                    throw new java.io.IOException(
+                        "Cannot open selected backup file."
+                    );
+                }
+
+                byte[] bytes = new byte[4096];
+                int length;
+
+                while ((length = inputStream.read(bytes)) != -1) {
+                    buffer.write(bytes, 0, length);
+                }
+
+                String json = buffer.toString("UTF-8");
+
+                if (json.trim().isEmpty()) {
+                    throw new java.io.IOException(
+                        "Selected backup file is empty."
+                    );
+                }
+
+                webView.evaluateJavascript(
+                    "handleRestoreJson(" +
+                    JSONObject.quote(json) +
+                    ");",
+                    null
+                );
+
+            } catch (Exception e) {
+
+                android.widget.Toast.makeText(
+                    MainActivity.this,
+                    "Restore failed: " + e.getMessage(),
+                    android.widget.Toast.LENGTH_LONG
+                ).show();
+            }
+        }
+
+        return;
+    }
+
+
+    // FILE CHOOSER
+    if (requestCode == FILE_CHOOSER_REQUEST_CODE) {
+
+        if (filePathCallback != null) {
+
+            Uri[] results = null;
+
+            if (resultCode == RESULT_OK &&
+                data != null) {
+
+                Uri selectedUri = data.getData();
+
+                if (selectedUri != null) {
+                    results = new Uri[]{selectedUri};
+                }
+            }
+
+            filePathCallback.onReceiveValue(results);
+            filePathCallback = null;
+        }
+    }
+}
 
     // =====================================
     // ON DESTROY
