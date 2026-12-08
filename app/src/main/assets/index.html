@@ -2323,36 +2323,104 @@ function reprintPaymentReceipt(transaction){
         printReceipt(transaction);
     }
 }
-    
+
+
 function resumeHeldOrder(index){
 
-    const order = heldOrders[index];
+    if(
+        !Number.isInteger(index) ||
+        index<0 ||
+        index>=heldOrders.length
+    ){
+        alert('Held order not found.');
+        return;
+    }
 
-    if(!order)return;
+    const order=heldOrders[index];
 
-    if(cart.length > 0){
+    if(!order){
+        alert('Held order not found.');
+        return;
+    }
+
+    if(cart.length>0){
         alert(
             'Please hold or clear the current order before resuming another order.'
         );
         return;
     }
 
-    editingHeldOrder = order.id;
+    if(
+        order.id===undefined ||
+        order.id===null ||
+        !Array.isArray(order.items) ||
+        order.items.length===0
+    ){
+        alert('This held order contains invalid or empty item data.');
+        return;
+    }
 
-    cart = order.items.map(item=>({
-        productIndex:item.productIndex,
-        quantity:item.quantity
-    }));
+    const staffInput=document.getElementById('orderStaffName');
+    const roomInput=document.getElementById('orderRoomNumber');
+    const guestInput=document.getElementById('orderGuestName');
 
-    document.getElementById('orderStaffName').value = order.staff || '';
-    document.getElementById('orderRoomNumber').value = order.room || '';
-    document.getElementById('orderGuestName').value = order.guest || '';
+    if(!staffInput || !roomInput || !guestInput){
+        alert('Order form is unavailable. Please refresh the application.');
+        return;
+    }
 
-    renderCart();
+    // Validate every item before changing the current cart
+    const resumedItems=[];
 
-    const orderButton = document.querySelector(
+    for(const item of order.items){
+
+        if(!item || typeof item!=='object'){
+            alert('Invalid item data in this held order.');
+            return;
+        }
+
+        const productIndex=Number(item.productIndex);
+        const quantity=Number(item.quantity);
+
+        if(
+            !Number.isInteger(productIndex) ||
+            productIndex<0 ||
+            !products[productIndex] ||
+            !Number.isFinite(quantity) ||
+            quantity<=0
+        ){
+            alert(
+                'This held order contains an unavailable product or invalid quantity.'
+            );
+            return;
+        }
+
+        resumedItems.push({
+            productIndex:productIndex,
+            quantity:quantity
+        });
+    }
+
+    const orderButton=document.querySelector(
         'nav button[onclick*="orders"]'
     );
+
+    const ordersPage=document.getElementById('orders');
+
+    if(!ordersPage || !ordersPage.classList.contains('page')){
+        alert('Orders page is unavailable.');
+        return;
+    }
+
+    // Restore the order only after all validation succeeds
+    cart=resumedItems;
+    editingHeldOrder=order.id;
+
+    staffInput.value=order.staff || '';
+    roomInput.value=order.room || '';
+    guestInput.value=order.guest || '';
+
+    renderCart();
 
     showPage('orders',orderButton);
 }
