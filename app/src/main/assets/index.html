@@ -3853,24 +3853,45 @@ function printSalesReport(period){
                         font-size:17px;
                     }
 
-                    @page{
-                        size:A4 landscape;
-                        margin:10mm;
-                    }
+                   @page{
+    size:A4 portrait;
+    margin:10mm;
+}
 
-                    @media print{
-                        body{
-                            padding:5px;
-                        }
+@media print{
 
-                        .toolbar{
-                            display:none !important;
-                        }
+    body{
+        padding:5px;
+    }
 
-                        table{
-                            font-size:9px;
-                        }
-                    }
+    .toolbar{
+        display:none !important;
+    }
+
+    table{
+        width:100%;
+        font-size:9px;
+        border-collapse:collapse;
+    }
+
+    thead{
+        display:table-header-group;
+    }
+
+    tfoot{
+        display:table-footer-group;
+    }
+
+    tr{
+        break-inside:avoid;
+        page-break-inside:avoid;
+    }
+
+    th, td{
+        break-inside:avoid;
+        page-break-inside:avoid;
+    }
+}
                 </style>
             </head>
 
