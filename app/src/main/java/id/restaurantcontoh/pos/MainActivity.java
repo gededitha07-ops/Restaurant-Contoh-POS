@@ -552,41 +552,49 @@ public boolean onCreateWindow(
         }
 
 
-        @JavascriptInterface
-        public String connect(String address) {
+      
+@JavascriptInterface
+public String connect(String address) {
 
-            try {
+    try {
 
-                if (bluetoothAdapter == null) {
-                    return "ERROR: Bluetooth is not supported.";
-                }
-
-                if (!hasBluetoothPermission()) {
-                    return "ERROR: Bluetooth permission not granted.";
-                }
-
-                BluetoothDevice device =
-                    bluetoothAdapter.getRemoteDevice(address);
-
-                bluetoothSocket =
-                    device.createRfcommSocketToServiceRecord(
-                        PRINTER_UUID
-                    );
-
-                bluetoothSocket.connect();
-
-                outputStream =
-                    bluetoothSocket.getOutputStream();
-
-                return "CONNECTED";
-
-            } catch (Exception e) {
-
-                closePrinter();
-
-                return "ERROR: " + e.getMessage();
-            }
+        if (bluetoothAdapter == null) {
+            return "ERROR: Bluetooth is not supported.";
         }
+
+        if (!hasBluetoothPermission()) {
+            return "ERROR: Bluetooth permission not granted.";
+        }
+
+        if (address == null || address.trim().isEmpty()) {
+            return "ERROR: Printer address is empty.";
+        }
+
+        // Tutup koneksi printer sebelumnya
+        closePrinter();
+
+        BluetoothDevice device =
+            bluetoothAdapter.getRemoteDevice(address.trim());
+
+        bluetoothSocket =
+            device.createRfcommSocketToServiceRecord(
+                PRINTER_UUID
+            );
+
+        bluetoothSocket.connect();
+
+        outputStream = bluetoothSocket.getOutputStream();
+
+        return "CONNECTED";
+
+    } catch (Exception e) {
+
+        closePrinter();
+
+        return "ERROR: " + e.getMessage();
+    }
+}
+
         @JavascriptInterface
 public String connectCaptain(String address) {
 
