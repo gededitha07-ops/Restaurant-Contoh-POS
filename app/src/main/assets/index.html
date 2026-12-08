@@ -2129,50 +2129,116 @@ function holdOrder(){
 
 
 function renderHeldOrders(){
+
     const list=document.getElementById('heldOrderList');
+
+    if(!list){
+        console.error('Held order list element not found.');
+        return;
+    }
+
     list.innerHTML='';
 
-    if(heldOrders.length===0){
+    if(!Array.isArray(heldOrders) || heldOrders.length===0){
         list.innerHTML='<div class="panel">No held orders yet.</div>';
         return;
     }
 
     heldOrders.forEach((order,index)=>{
+
         const panel=document.createElement('div');
         panel.className='panel';
 
+        if(!order || typeof order!=='object'){
+
+            const warning=document.createElement('p');
+            warning.textContent='Invalid held order data.';
+
+            panel.appendChild(warning);
+            list.appendChild(panel);
+
+            return;
+        }
+
         const title=document.createElement('h3');
-        title.textContent='Bill No: '+(order.billNo || order.orderNo || 'Order #'+(index+1));
+
+        title.textContent=
+            'Bill No: '+
+            (order.billNo || order.orderNo || 'Order #'+(index+1));
 
         const details=document.createElement('p');
+
         details.textContent=
-            'Guest: '+(order.guest||'-')+
-            ' | Room: '+(order.room||'-')+
-            ' | Staff: '+order.staff+
-            ' | Date: '+order.date;
+            'Guest: '+(order.guest || '-')+
+            ' | Room: '+(order.room || '-')+
+            ' | Staff: '+(order.staff || '-')+
+            ' | Date: '+(order.date || '-');
 
         const items=document.createElement('p');
-        items.textContent=order.items.map(item=>{
-            const product=products[item.productIndex];
-            return product
-                ? product.name+' x '+item.quantity
-                : 'Unavailable product';
-        }).join(', ');
+
+        if(!Array.isArray(order.items)){
+
+            items.textContent='Invalid order item data.';
+
+        }else if(order.items.length===0){
+
+            items.textContent='No items in this order.';
+
+        }else{
+
+            const itemDescriptions=order.items.map(item=>{
+
+                if(!item || typeof item!=='object'){
+                    return 'Invalid item';
+                }
+
+                const productIndex=Number(item.productIndex);
+                const quantity=Number(item.quantity);
+
+                if(
+                    !Number.isInteger(productIndex) ||
+                    productIndex<0 ||
+                    !Number.isFinite(quantity) ||
+                    quantity<=0
+                ){
+                    return 'Invalid item data';
+                }
+
+                const product=products[productIndex];
+
+                return product
+                    ? product.name+' x '+quantity
+                    : 'Unavailable product x '+quantity;
+            });
+
+            items.textContent=itemDescriptions.join(', ');
+        }
 
         const resume=document.createElement('button');
+
         resume.className='primary';
         resume.textContent='Resume Order';
         resume.onclick=()=>resumeHeldOrder(index);
 
         const remove=document.createElement('button');
+
         remove.textContent='Delete';
         remove.style.marginLeft='8px';
         remove.onclick=()=>deleteHeldOrder(index);
 
-        panel.append(title,details,items,resume,remove);
+        panel.append(
+            title,
+            details,
+            items,
+            resume,
+            remove
+        );
+
         list.appendChild(panel);
     });
 }
+
+
 
 function renderTransactionHistory(){
 
