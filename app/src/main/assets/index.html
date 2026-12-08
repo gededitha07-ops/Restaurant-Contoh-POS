@@ -5241,25 +5241,62 @@ if(sidebarLogo && settings.restaurantLogo){
 updateRestaurantDisplay();
 }
 
+
 function editProduct(index){
-    const p=products[index];
 
-    document.getElementById('productName').value=p.name;
-    document.getElementById('productPrice').value=p.price;
-    document.getElementById('productCategory').value=p.category;
+    if(
+        !Number.isInteger(index) ||
+        index < 0 ||
+        index >= products.length
+    ){
+        alert('Selected product was not found.');
+        return;
+    }
 
-    document.getElementById('stockMode').value=
-        p.stockMode || 'without';
+    const product = products[index];
 
-    document.getElementById('stockQuantity').value=
-        p.stockQuantity ?? 0;
+    if(
+        !product ||
+        typeof product !== 'object'
+    ){
+        alert('Product data is invalid.');
+        return;
+    }
+
+    const nameInput = document.getElementById('productName');
+    const priceInput = document.getElementById('productPrice');
+    const categoryInput = document.getElementById('productCategory');
+    const stockModeInput = document.getElementById('stockMode');
+    const stockQuantityInput = document.getElementById('stockQuantity');
+
+    if(
+        !nameInput ||
+        !priceInput ||
+        !categoryInput ||
+        !stockModeInput ||
+        !stockQuantityInput
+    ){
+        alert('Product form is incomplete. Please refresh the application.');
+        return;
+    }
+
+    nameInput.value = product.name || '';
+    priceInput.value = product.price ?? '';
+    categoryInput.value = product.category || '';
+
+    stockModeInput.value =
+        product.stockMode === 'with'
+            ? 'with'
+            : 'without';
+
+    stockQuantityInput.value =
+        product.stockMode === 'with'
+            ? product.stockQuantity ?? 0
+            : 0;
+
+    editingProductIndex = index;
 
     toggleDrinkStock();
-
-    document.getElementById('stockQuantityField').style.display=
-        p.stockMode==='with'?'block':'none';
-
-    editingProductIndex=index;
 
     alert('Product loaded. Edit the details and save the changes.');
 }
