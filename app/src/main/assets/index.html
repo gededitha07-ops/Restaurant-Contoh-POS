@@ -5042,26 +5042,44 @@ function backupData(){
             throw new Error('Could not create backup data.');
         }
 
-        // Check Android backup bridge
-        if(
-            typeof Android === 'undefined' ||
-            typeof Android.backupData !== 'function'
-        ){
-            alert('Backup feature is not available on this device.');
-            return;
-        }
-
-        Android.backupData(data);
-
-    } catch(error) {
-        console.error('Backup error:', error);
-        alert(
-            'Backup failed.\n' +
-            (error.message || 'Please check your application data.')
-        );
-    }
-}
    
+// Use Android native backup when running in Android app
+if (
+    typeof Android !== 'undefined' &&
+    typeof Android.backupData === 'function'
+) {
+    Android.backupData(data);
+    return;
+}
+
+// Browser / PC backup
+try {
+    const blob = new Blob(
+        [data],
+        { type: 'application/json;charset=utf-8' }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+
+    const date = new Date().toISOString()
+        .replace(/[:.]/g, '-');
+
+    link.href = url;
+    link.download = 'Restaurant-Contoh-Backup-' + date + '.json';
+
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    URL.revokeObjectURL(url);
+
+} catch (error) {
+    throw new Error(
+        'Browser backup failed: ' + error.message
+    );
+}
+
 function restoreData(){
     if(sessionStorage.getItem('posRole') !== 'Owner'){
         alert('Only Owner can restore data.');
