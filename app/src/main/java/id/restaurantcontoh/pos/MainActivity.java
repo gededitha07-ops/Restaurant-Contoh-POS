@@ -354,70 +354,111 @@ webView.addJavascriptInterface(
             // REPORT POPUP WEBVIEW
             // =====================================
 
+@Override
+public boolean onCreateWindow(
+        WebView view,
+        boolean isDialog,
+        boolean isUserGesture,
+        Message resultMsg) {
+
+    if (webViewContainer == null || resultMsg == null) {
+        return false;
+    }
+
+    // Tutup jendela laporan sebelumnya
+    if (printWebView != null) {
+
+        printWebView.stopLoading();
+        webViewContainer.removeView(printWebView);
+        printWebView.destroy();
+        printWebView = null;
+    }
+
+    WebView reportView = null;
+
+    try {
+
+        reportView = new WebView(MainActivity.this);
+        printWebView = reportView;
+
+        WebSettings printSettings = reportView.getSettings();
+
+        printSettings.setJavaScriptEnabled(true);
+        printSettings.setDomStorageEnabled(true);
+        printSettings.setAllowFileAccess(true);
+        printSettings.setJavaScriptCanOpenWindowsAutomatically(true);
+        printSettings.setSupportMultipleWindows(true);
+
+        reportView.addJavascriptInterface(
+            new PdfBridge(),
+            "AndroidPDF"
+        );
+
+        reportView.setWebViewClient(new WebViewClient());
+
+        reportView.setWebChromeClient(new WebChromeClient() {
+
             @Override
-            public boolean onCreateWindow(
-                    WebView view,
-                    boolean isDialog,
-                    boolean isUserGesture,
-                    Message resultMsg) {
+            public void onCloseWindow(WebView window) {
 
-                printWebView = new WebView(MainActivity.this);
+                window.stopLoading();
 
-                WebSettings printSettings =
-                    printWebView.getSettings();
+                if (webViewContainer != null) {
+                    webViewContainer.removeView(window);
+                }
 
-                printSettings.setJavaScriptEnabled(true);
-                printSettings.setDomStorageEnabled(true);
-                printSettings.setAllowFileAccess(true);
+                window.destroy();
 
-
-                // PDF BRIDGE FOR REPORT WINDOW
-
-               printWebView.addJavascriptInterface(
-    new PdfBridge(),
-    "AndroidPDF"
-); 
-
-
-                printWebView.setWebViewClient(
-                    new WebViewClient()
-                );
-
-
-                printWebView.setWebChromeClient(
-                    new WebChromeClient() {
-
-                        @Override
-                        public void onCloseWindow(WebView window) {
-
-                            webViewContainer.removeView(window);
-
-                            window.destroy();
-
-                            printWebView = null;
-                        }
-                    }
-                );
-
-
-                webViewContainer.addView(
-                    printWebView,
-                    new FrameLayout.LayoutParams(
-                        FrameLayout.LayoutParams.MATCH_PARENT,
-                        FrameLayout.LayoutParams.MATCH_PARENT
-                    )
-                );
-
-
-                WebView.WebViewTransport transport =
-                    (WebView.WebViewTransport) resultMsg.obj;
-
-                transport.setWebView(printWebView);
-
-                resultMsg.sendToTarget();
-
-                return true;
+                if (printWebView == window) {
+                    printWebView = null;
+                }
             }
+        });
+
+        webViewContainer.addView(
+            reportView,
+            new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        );
+
+        WebView.WebViewTransport transport =
+            (WebView.WebViewTransport) resultMsg.obj;
+
+        if (transport == null) {
+            throw new Exception("Report window transport unavailable.");
+        }
+
+        transport.setWebView(reportView);
+        resultMsg.sendToTarget();
+
+        return true;
+
+    } catch (Exception e) {
+
+        if (reportView != null) {
+
+            if (webViewContainer != null) {
+                webViewContainer.removeView(reportView);
+            }
+
+            reportView.stopLoading();
+            reportView.destroy();
+        }
+
+        printWebView = null;
+
+        android.widget.Toast.makeText(
+            MainActivity.this,
+            "Report window error: " + e.getMessage(),
+            android.widget.Toast.LENGTH_LONG
+        ).show();
+
+        return false;
+    }
+}
+          
         });
 
 
