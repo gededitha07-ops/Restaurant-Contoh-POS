@@ -2357,33 +2357,77 @@ function resumeHeldOrder(index){
     showPage('orders',orderButton);
 }
 
+
 function deleteHeldOrder(index){
-    if(!confirm('Delete this held order?'))return;
+
+    if(!Number.isInteger(index) || index<0 || index>=heldOrders.length){
+        alert('Held order not found.');
+        return;
+    }
+
+    if(!confirm('Delete this held order?')){
+        return;
+    }
 
     const order=heldOrders[index];
 
-    if(!order)return;
-
-    if(editingHeldOrder===order.id){
-        editingHeldOrder=null;
-        cart=[];
-        renderCart();
-
-        document.getElementById('orderStaffName').value='';
-        document.getElementById('orderRoomNumber').value='';
-        document.getElementById('orderGuestName').value='';
+    if(!order){
+        alert('Held order not found.');
+        return;
     }
 
-    heldOrders.splice(index,1);
+    try{
 
-    localStorage.setItem(
-        'restaurantHeldOrders',
-        JSON.stringify(heldOrders)
-    );
+        // Create a copy before deleting
+        const nextHeldOrders=JSON.parse(
+            JSON.stringify(heldOrders)
+        );
+
+        nextHeldOrders.splice(index,1);
+
+        // Save first, then update memory
+        localStorage.setItem(
+            'restaurantHeldOrders',
+            JSON.stringify(nextHeldOrders)
+        );
+
+        heldOrders=nextHeldOrders;
+
+    }catch(error){
+
+        console.error('Delete held order error:',error);
+
+        alert(
+            'Unable to delete this held order.\n\n' +
+            'The order has been preserved. Please check device storage and try again.'
+        );
+
+        return;
+    }
+
+    // Clear the active cart only after deletion is saved
+    if(editingHeldOrder===order.id){
+
+        editingHeldOrder=null;
+        cart=[];
+
+        renderCart();
+
+        const staffInput=document.getElementById('orderStaffName');
+        const roomInput=document.getElementById('orderRoomNumber');
+        const guestInput=document.getElementById('orderGuestName');
+
+        if(staffInput) staffInput.value='';
+        if(roomInput) roomInput.value='';
+        if(guestInput) guestInput.value='';
+    }
 
     renderHeldOrders();
     updateDashboard();
+
+    alert('Held order deleted successfully.');
 }
+
 
 
 function showPayment(){
