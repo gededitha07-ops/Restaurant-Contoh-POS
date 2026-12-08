@@ -67,57 +67,123 @@ public class MainActivity extends Activity {
     // PDF BRIDGE
     // =====================================
 
-    public class PdfBridge {
+    
+public class PdfBridge {
 
-        @JavascriptInterface
-        public void saveAsPdf(String title, String html) {
+    @JavascriptInterface
+    public void saveAsPdf(String title, String html) {
 
-            runOnUiThread(() -> {
-                try {
+        runOnUiThread(() -> {
 
-                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.KITKAT) {
-                        android.widget.Toast.makeText(
-                            MainActivity.this,
-                            "PDF requires Android 4.4 or newer.",
-                            android.widget.Toast.LENGTH_LONG
-                        ).show();
-                        return;
-                    }
+            WebView pdfWebView = null;
 
-                    PrintManager printManager =
-                        (PrintManager) getSystemService(
-                            Context.PRINT_SERVICE
-                        );
+            try {
 
-                    if (printManager == null) {
-                        throw new Exception("Print service is unavailable.");
-                    }
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.KITKAT) {
+                    throw new Exception(
+                        "PDF requires Android 4.4 or newer."
+                    );
+                }
 
-                    String documentTitle =
-                        (title == null || title.trim().isEmpty())
-                        ? "Sales Report"
-                        : title;
+                if (html == null || html.trim().isEmpty()) {
+                    throw new Exception(
+                        "Report content is empty."
+                    );
+                }
 
-                    WebView pdfWebView = new WebView(MainActivity.this);
+                PrintManager printManager =
+                    (PrintManager) getSystemService(
+                        Context.PRINT_SERVICE
+                    );
 
-                    WebSettings pdfSettings =
-                        pdfWebView.getSettings();
+                if (printManager == null) {
+                    throw new Exception(
+                        "Print service is unavailable."
+                    );
+                }
 
-                    pdfSettings.setJavaScriptEnabled(true);
-                    pdfSettings.setDomStorageEnabled(true);
-                    pdfSettings.setAllowFileAccess(true);
+                String documentTitle =
+                    (title == null || title.trim().isEmpty())
+                    ? "Sales Report"
+                    : title.trim();
 
-                    pdfWebView.setWebViewClient(new WebViewClient() {
+                pdfWebView = new WebView(MainActivity.this);
 
-                        @Override
-                        public void onPageFinished(
-                                WebView view,
-                                String url) {
+                WebSettings pdfSettings =
+                    pdfWebView.getSettings();
 
-                            PrintDocumentAdapter adapter =
+                // Report HTML is static; JavaScript is not needed.
+                pdfSettings.setJavaScriptEnabled(false);
+                pdfSettings.setDomStorageEnabled(false);
+                pdfSettings.setAllowFileAccess(true);
+
+                WebView finalPdfWebView = pdfWebView;
+
+                pdfWebView.setWebViewClient(new WebViewClient() {
+
+                    private boolean printStarted = false;
+
+                    @Override
+                    public void onPageFinished(
+                            WebView view,
+                            String url) {
+
+                        if (printStarted) return;
+                        printStarted = true;
+
+                        try {
+
+                            PrintDocumentAdapter originalAdapter =
                                 view.createPrintDocumentAdapter(
                                     documentTitle
                                 );
+
+                            PrintDocumentAdapter managedAdapter =
+                                new PrintDocumentAdapter() {
+
+                                    @Override
+                                    public void onLayout(
+                                            PrintAttributes oldAttributes,
+                                            PrintAttributes newAttributes,
+                                            android.os.CancellationSignal cancellationSignal,
+                                            LayoutResultCallback callback,
+                                            android.os.Bundle extras) {
+
+                                        originalAdapter.onLayout(
+                                            oldAttributes,
+                                            newAttributes,
+                                            cancellationSignal,
+                                            callback,
+                                            extras
+                                        );
+                                    }
+
+                                    @Override
+                                    public void onWrite(
+                                            android.print.PageRange[] pages,
+                                            android.os.ParcelFileDescriptor destination,
+                                            android.os.CancellationSignal cancellationSignal,
+                                            WriteResultCallback callback) {
+
+                                        originalAdapter.onWrite(
+                                            pages,
+                                            destination,
+                                            cancellationSignal,
+                                            callback
+                                        );
+                                    }
+
+                                    @Override
+                                    public void onFinish() {
+
+                                        try {
+                                            originalAdapter.onFinish();
+                                        } finally {
+                                            finalPdfWebView.stopLoading();
+                                            finalPdfWebView.destroy();
+                                        }
+                                    }
+                                };
 
                             PrintAttributes attributes =
                                 new PrintAttributes.Builder()
@@ -136,35 +202,49 @@ public class MainActivity extends Activity {
 
                             printManager.print(
                                 documentTitle,
-                                adapter,
+                                managedAdapter,
                                 attributes
                             );
+
+                        } catch (Exception e) {
+
+                            finalPdfWebView.stopLoading();
+                            finalPdfWebView.destroy();
+
+                            android.widget.Toast.makeText(
+                                MainActivity.this,
+                                "PDF error: " + e.getMessage(),
+                                android.widget.Toast.LENGTH_LONG
+                            ).show();
                         }
-                    });
+                    }
+                });
 
-                    String reportHtml =
-                        html == null ? "" : html;
+                pdfWebView.loadDataWithBaseURL(
+                    "file:///android_asset/",
+                    html,
+                    "text/html",
+                    "UTF-8",
+                    null
+                );
 
-                    pdfWebView.loadDataWithBaseURL(
-                        "file:///android_asset/",
-                        reportHtml,
-                        "text/html",
-                        "UTF-8",
-                        null
-                    );
+            } catch (Exception e) {
 
-                } catch (Exception e) {
-
-                    android.widget.Toast.makeText(
-                        MainActivity.this,
-                        "PDF error: " + e.getMessage(),
-                        android.widget.Toast.LENGTH_LONG
-                    ).show();
-
+                if (pdfWebView != null) {
+                    pdfWebView.stopLoading();
+                    pdfWebView.destroy();
                 }
-            });
-        }
+
+                android.widget.Toast.makeText(
+                    MainActivity.this,
+                    "PDF error: " + e.getMessage(),
+                    android.widget.Toast.LENGTH_LONG
+                ).show();
+            }
+        });
     }
+}
+
 
 
     // =====================================
