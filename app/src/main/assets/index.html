@@ -1526,89 +1526,119 @@ function filterMenu(category){
 
     renderProducts();
 }
+
 function renderCategories(){
-    const list=document.getElementById('categoryList');
-    list.innerHTML='';
-    const productSelect=document.getElementById('productCategory');
 
-if(productSelect){
-    const currentCategory=productSelect.value;
+    const list = document.getElementById('categoryList');
+    const productSelect = document.getElementById('productCategory');
+    const categoryButtons = document.getElementById('categoryButtons');
 
-    productSelect.innerHTML='';
+    if(list){
+        list.innerHTML = '';
+    }
 
-    categories.forEach(category=>{
-        const option=document.createElement('option');
-        option.value=category;
-        option.textContent=category;
-        productSelect.appendChild(option);
-    });
+    // UPDATE PRODUCT CATEGORY SELECT
+    if(productSelect){
 
-    if(categories.includes(currentCategory)){
-        productSelect.value=currentCategory;
+        const currentCategory = productSelect.value;
+
+        productSelect.innerHTML = '';
+
+        categories.forEach(category=>{
+
+            const option = document.createElement('option');
+            option.value = category;
+            option.textContent = category;
+
+            productSelect.appendChild(option);
+        });
+
+        if(categories.includes(currentCategory)){
+            productSelect.value = currentCategory;
+        }
+    }
+
+    // UPDATE CASHIER CATEGORY BUTTONS
+    if(categoryButtons){
+
+        categoryButtons.innerHTML = '';
+
+        const allButton = document.createElement('button');
+        allButton.textContent = 'All';
+        allButton.className =
+            selectedCategory === 'All' ? 'primary active' : 'primary';
+
+        allButton.onclick = ()=>filterMenu('All');
+
+        categoryButtons.appendChild(allButton);
+
+        categories.forEach(category=>{
+
+            const button = document.createElement('button');
+            button.textContent = category;
+
+            button.className =
+                selectedCategory === category
+                    ? 'primary active'
+                    : 'primary';
+
+            button.onclick = ()=>filterMenu(category);
+
+            categoryButtons.appendChild(button);
+        });
+    }
+
+    // OWNER CATEGORY LIST
+    if(list){
+
+        categories.forEach((category,index)=>{
+
+            const item = document.createElement('div');
+            item.style.padding = '12px';
+            item.style.borderBottom = '1px solid #ddd';
+
+            const name = document.createElement('strong');
+            name.textContent = category;
+
+            const edit = document.createElement('button');
+            edit.textContent = 'Edit';
+
+            edit.onclick = ()=>{
+
+                editingCategoryIndex = index;
+
+                document.getElementById('categoryName').value = category;
+            };
+
+            const del = document.createElement('button');
+            del.textContent = 'Delete';
+            del.style.marginLeft = '8px';
+
+            del.onclick = ()=>deleteCategory(index);
+
+            item.appendChild(name);
+            item.appendChild(edit);
+            item.appendChild(del);
+
+            list.appendChild(item);
+        });
     }
 }
-const categoryButtons=document.getElementById('categoryButtons');
 
-if(categoryButtons){
-    categoryButtons.innerHTML='';
-
-    const allButton=document.createElement('button');
-    allButton.textContent='All';
-    allButton.className='primary';
-
-    allButton.onclick=()=>filterMenu('All');
-
-    categoryButtons.appendChild(allButton);
-
-    categories.forEach(category=>{
-        const button=document.createElement('button');
-        button.textContent=category;
-        button.className='primary';
-
-        button.onclick=()=>filterMenu(category);
-
-        categoryButtons.appendChild(button);
-    });
-}
-    categories.forEach((category,index)=>{
-        const item=document.createElement('div');
-        item.style.padding='12px';
-        item.style.borderBottom='1px solid #ddd';
-
-        const name=document.createElement('strong');
-        name.textContent=category;
-
-        const edit=document.createElement('button');
-        edit.textContent='Edit';
-        edit.onclick=()=>{
-            editingCategoryIndex=index;
-            document.getElementById('categoryName').value=category;
-        };
-
-        const del=document.createElement('button');
-        del.textContent='Delete';
-        del.style.marginLeft='8px';
-        del.onclick=()=>deleteCategory(index);
-
-        item.appendChild(name);
-        item.appendChild(edit);
-        item.appendChild(del);
-        list.appendChild(item);
-    });
-}
 
 function addCategory(){
-    const input=document.getElementById('categoryName');
-    const name=input.value.trim();
+
+    const input = document.getElementById('categoryName');
+    const name = input.value.trim();
 
     if(!name){
         alert('Please enter category name.');
         return;
     }
 
-    const duplicate=categories.some((c,i)=>
-        c.toLowerCase()===name.toLowerCase() &&
-        i!==editingCategoryIndex
+    const duplicate = categories.some((category,index)=>
+        category.toLowerCase() === name.toLowerCase() &&
+        index !== editingCategoryIndex
     );
 
     if(duplicate){
@@ -1616,21 +1646,43 @@ function addCategory(){
         return;
     }
 
-    if(editingCategoryIndex!==null){
-        const oldName=categories[editingCategoryIndex];
-        categories[editingCategoryIndex]=name;
+    if(editingCategoryIndex !== null){
 
-        products.forEach(p=>{
-            if(p.category===oldName)p.category=name;
+        if(
+            editingCategoryIndex < 0 ||
+            editingCategoryIndex >= categories.length
+        ){
+            alert('Selected category was not found.');
+            editingCategoryIndex = null;
+            return;
+        }
+
+        const oldName = categories[editingCategoryIndex];
+
+        categories[editingCategoryIndex] = name;
+
+        // UPDATE PRODUCTS USING OLD CATEGORY
+        products.forEach(product=>{
+
+            if(product.category === oldName){
+                product.category = name;
+            }
         });
+
+        // UPDATE CASHIER SELECTED CATEGORY
+        if(selectedCategory === oldName){
+            selectedCategory = name;
+        }
+
+        editingCategoryIndex = null;
 
         localStorage.setItem(
             'restaurantProducts',
             JSON.stringify(products)
         );
 
-        editingCategoryIndex=null;
     }else{
+
         categories.push(name);
     }
 
@@ -1639,24 +1691,46 @@ function addCategory(){
         JSON.stringify(categories)
     );
 
-    input.value='';
+    input.value = '';
+
     renderCategories();
     renderProducts();
 
     alert('Category saved.');
 }
 
-function deleteCategory(index){
-    const name=categories[index];
 
-    if(products.some(p=>p.category===name)){
+
+function deleteCategory(index){
+
+    if(
+        !Number.isInteger(index) ||
+        index < 0 ||
+        index >= categories.length
+    ){
+        alert('Category not found.');
+        return;
+    }
+
+    const name = categories[index];
+
+    if(products.some(product=>product.category === name)){
         alert('This category is still used by products.');
         return;
     }
 
-    if(!confirm('Delete category '+name+'?'))return;
+    if(!confirm('Delete category ' + name + '?')){
+        return;
+    }
 
     categories.splice(index,1);
+
+    // RESET CASHIER FILTER IF DELETED CATEGORY WAS SELECTED
+    if(selectedCategory === name){
+        selectedCategory = 'All';
+    }
+
+    editingCategoryIndex = null;
 
     localStorage.setItem(
         'restaurantCategories',
@@ -1664,7 +1738,9 @@ function deleteCategory(index){
     );
 
     renderCategories();
+    renderProducts();
 }
+
 
 
 function renderProducts(){
