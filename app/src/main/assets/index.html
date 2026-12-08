@@ -1666,54 +1666,101 @@ function deleteCategory(index){
     renderCategories();
 }
 
+
 function renderProducts(){
-    const list=document.getElementById('productList');
-    const grid=document.getElementById('menuGrid');
 
-    list.innerHTML='';
-    grid.innerHTML='';
+    const list = document.getElementById('productList');
+    const grid = document.getElementById('menuGrid');
 
+    if(!list || !grid) return;
+
+    // CREATE MENU SEARCH INPUT
+    let searchInput = document.getElementById('menuSearchInput');
+
+    if(!searchInput){
+
+        const searchBox = document.createElement('div');
+
+        searchBox.style.margin = '12px 0';
+        searchBox.style.width = '100%';
+
+        searchInput = document.createElement('input');
+        searchInput.id = 'menuSearchInput';
+        searchInput.type = 'search';
+        searchInput.placeholder = 'Search food or drink menu...';
+        searchInput.style.width = '100%';
+        searchInput.style.padding = '13px';
+        searchInput.style.border = '1px solid #ddd';
+        searchInput.style.borderRadius = '9px';
+        searchInput.style.boxSizing = 'border-box';
+        searchInput.style.fontSize = '15px';
+
+        searchInput.addEventListener('input', function(){
+            renderProducts();
+        });
+
+        searchBox.appendChild(searchInput);
+
+        grid.parentNode.insertBefore(searchBox, grid);
+    }
+
+    const searchText = searchInput.value
+        .trim()
+        .toLowerCase();
+
+    list.innerHTML = '';
+    grid.innerHTML = '';
+
+    // PRODUCT LIST - GROUP BY CATEGORY
     if(!products.length){
-        list.textContent='No products yet.';
+
+        list.textContent = 'No products yet.';
+        grid.textContent = 'No menu items available.';
+
         return;
     }
 
-    // PRODUCT LIST - GROUP BY CATEGORY
     categories.forEach(category=>{
-        const categoryProducts=products
+
+        const categoryProducts = products
             .map((p,i)=>({...p,index:i}))
             .filter(p=>p.category===category);
 
-        if(!categoryProducts.length)return;
+        if(!categoryProducts.length) return;
 
-        const heading=document.createElement('h3');
-        heading.textContent=category;
+        const heading = document.createElement('h3');
+        heading.textContent = category;
         list.appendChild(heading);
 
         categoryProducts.forEach(p=>{
-            const item=document.createElement('div');
-            item.className='card';
 
-            const info=document.createElement('div');
-            info.textContent=
-                p.name+' - Rp '+
+            const item = document.createElement('div');
+            item.className = 'card';
+
+            const info = document.createElement('div');
+
+            info.textContent =
+                p.name + ' - Rp ' +
                 Number(p.price).toLocaleString('id-ID');
 
             item.appendChild(info);
 
             if(p.stockMode==='with'){
-                const stock=document.createElement('p');
-                stock.textContent='Stock: '+(p.stockQuantity||0);
+
+                const stock = document.createElement('p');
+                stock.textContent =
+                    'Stock: ' + (p.stockQuantity || 0);
+
                 item.appendChild(stock);
             }
 
-            const edit=document.createElement('button');
-            edit.textContent='Edit';
-            edit.onclick=()=>editProduct(p.index);
+            const edit = document.createElement('button');
+            edit.textContent = 'Edit';
+            edit.onclick = ()=>editProduct(p.index);
 
-            const del=document.createElement('button');
-            del.textContent='Delete';
-            del.onclick=()=>deleteProduct(p.index);
+            const del = document.createElement('button');
+            del.textContent = 'Delete';
+            del.onclick = ()=>deleteProduct(p.index);
 
             item.append(edit,del);
             list.appendChild(item);
@@ -1721,34 +1768,59 @@ function renderProducts(){
     });
 
     // TAKING ORDER MENU
+    let displayedCount = 0;
+
     products.forEach((p,i)=>{
-        if(selectedCategory!=='All' &&
-           p.category!==selectedCategory){
+
+        if(
+            selectedCategory !== 'All' &&
+            p.category !== selectedCategory
+        ){
             return;
         }
 
-        const menu=document.createElement('div');
-        menu.className='menu-item';
+        if(
+            searchText &&
+            !String(p.name || '').toLowerCase().includes(searchText)
+        ){
+            return;
+        }
 
-        const img=document.createElement('img');
-        img.src=p.image||'';
+        const menu = document.createElement('div');
+        menu.className = 'menu-item';
 
-        const name=document.createElement('b');
-        name.textContent=p.name;
+        const img = document.createElement('img');
+        img.src = p.image || '';
 
-        const price=document.createElement('p');
-        price.textContent='Rp '+
-            Number(p.price).toLocaleString('id-ID');
+        const name = document.createElement('b');
+        name.textContent = p.name;
 
-        const addButton=document.createElement('button');
-        addButton.className='primary';
-        addButton.textContent='Add to Cart';
-        addButton.style.width='100%';
-        addButton.onclick=()=>addToCart(i);
+        const price = document.createElement('p');
+        price.textContent =
+            'Rp ' + Number(p.price).toLocaleString('id-ID');
+
+        const addButton = document.createElement('button');
+        addButton.className = 'primary';
+        addButton.textContent = 'Add to Cart';
+        addButton.style.width = '100%';
+        addButton.onclick = ()=>addToCart(i);
 
         menu.append(img,name,price,addButton);
         grid.appendChild(menu);
+
+        displayedCount++;
     });
+
+    if(displayedCount === 0){
+
+        const emptyMessage = document.createElement('p');
+
+        emptyMessage.textContent = searchText
+            ? 'No matching menu found.'
+            : 'No menu items in this category.';
+
+        grid.appendChild(emptyMessage);
+    }
 }
 
 function addToCart(index){
