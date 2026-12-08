@@ -3242,276 +3242,400 @@ function printSalesReport(period){
         return;
     }
 
-    const now = new Date();
-
-    const today = [
-        now.getFullYear(),
-        String(now.getMonth()+1).padStart(2,'0'),
-        String(now.getDate()).padStart(2,'0')
-    ].join('-');
-
-    const selectedStart = document.getElementById('reportStartDate').value;
-    const selectedEnd = document.getElementById('reportEndDate').value;
-    const selectedMonth = document.getElementById('reportMonth').value;
-
-    const startDate = selectedStart || selectedEnd || today;
-    const endDate = selectedEnd || selectedStart || today;
-    const monthFilter = selectedMonth || today.substring(0,7);
-
-    if(period === 'daily' && startDate > endDate){
-        reportWindow.close();
-        alert('From Date cannot be later than To Date.');
-        return;
-    }
-
-    const filtered = transactions.filter(t=>{
-        const date = new Date(t.date);
-
-        const transactionDate = [
-            date.getFullYear(),
-            String(date.getMonth()+1).padStart(2,'0'),
-            String(date.getDate()).padStart(2,'0')
-        ].join('-');
-
-        if(period === 'daily'){
-            return transactionDate >= startDate &&
-                   transactionDate <= endDate;
-        }
-
-        return transactionDate.substring(0,7) === monthFilter;
-    });
-
-    const money = value =>
-        'Rp ' + Number(value || 0).toLocaleString('id-ID');
-
-    let subtotal=0, tax=0, service=0, revenue=0;
-    let cash=0, bank=0, sign=0;
-
-    filtered.forEach(t=>{
-        subtotal += Number(t.subtotal ?? t.total) || 0;
-        tax += Number(t.tax) || 0;
-        service += Number(t.service) || 0;
-        revenue += Number(t.total) || 0;
-
-        if(t.paymentMethod==='Cash') cash += Number(t.total) || 0;
-        if(t.paymentMethod==='Bank Payout') bank += Number(t.total) || 0;
-        if(t.paymentMethod==='Sign') sign += Number(t.total) || 0;
-    });
-
-    const title = period === 'daily'
-        ? 'DAILY SALES REPORT - ' + startDate + ' to ' + endDate
-        : 'MONTHLY SALES REPORT - ' + monthFilter;
-
-    const rows = filtered.map(t=>`
-        <tr>
-            <td>${t.billNo || t.id}</td>
-            <td>${t.guest || '-'}</td>
-            <td>${t.room || '-'}</td>
-            <td>${t.staff || '-'}</td>
-            <td>${money(t.subtotal ?? t.total)}</td>
-            <td>${money(t.tax)}</td>
-            <td>${money(t.service)}</td>
-            <td>${money(t.total)}</td>
-            <td>${t.paymentMethod || '-'}</td>
-            <td>${new Date(t.date).toLocaleString('en-GB')}</td>
-        </tr>
-    `).join('');
-
-    const settings = JSON.parse(
-        localStorage.getItem('restaurantSettings') || '{}'
-    );
-
-    const restaurantName =
-        settings.restaurantName || 'Restaurant Name';
-
-    const restaurantLogo =
-        settings.restaurantLogo || '';
-
-    reportWindow.document.write(`
-        <!DOCTYPE html>
-        <html>
-        <head>
-            <title>${title}</title>
-
-            <meta name="viewport" content="width=device-width, initial-scale=1">
-
-            <style>
-                body{
-                    font-family:Arial,sans-serif;
-                    padding:20px;
-                    color:#222;
-                }
-
-                h1,h2{text-align:center}
-
-                .toolbar{
-                    display:flex;
-                    justify-content:center;
-                    gap:12px;
-                    margin-bottom:25px;
-                    padding:15px;
-                    background:#f1f3f7;
-                    border-radius:8px;
-                }
-
-                .toolbar button{
-                    padding:12px 22px;
-                    border:0;
-                    border-radius:6px;
-                    background:#172640;
-                    color:white;
-                    font-size:14px;
-                    font-weight:bold;
-                    cursor:pointer;
-                }
-
-                .toolbar .pdf{
-                    background:#315ee8;
-                }
-
-                .summary{margin:20px 0}
-                .summary p{margin:8px 0}
-
-                table{
-                    width:100%;
-                    border-collapse:collapse;
-                    font-size:10px;
-                }
-
-                th,td{
-                    border:1px solid #999;
-                    padding:6px;
-                    text-align:left;
-                }
-
-                th{background:#eee}
-
-                .total{
-                    font-weight:bold;
-                    font-size:17px;
-                }
-
-                @page{
-                    size:A4 landscape;
-                    margin:10mm;
-                }
-
-                @media print{
-                    body{padding:5px}
-
-                    .toolbar{
-                        display:none !important;
-                    }
-
-                    table{font-size:9px}
-                }
-            </style>
-        </head>
-
-        <body>
-
-            <div class="toolbar">
-                <button class="pdf" onclick="saveReportAsPdf()">
-                 Save as PDF
-                </button>
-
-                <button onclick="window.print()">
-                    Print
-                </button>
-            </div>
-
-            <div style="text-align:center;">
-                ${restaurantLogo ? `<img src="${restaurantLogo}" style="width:90px;height:90px;object-fit:contain;">` : ''}
-                <h1>${restaurantName}</h1>
-            </div>
-
-            <h2>${title}</h2>
-
-            <div class="summary">
-                <h3>Sales Summary</h3>
-
-                <p>Total Orders: ${filtered.length}</p>
-                <p>Subtotal: ${money(subtotal)}</p>
-                <p>Tax: ${money(tax)}</p>
-                <p>Service Charge: ${money(service)}</p>
-
-                <p class="total">
-                    Grand Total Revenue: ${money(revenue)}
-                </p>
-
-                <h3>Payment Summary</h3>
-
-                <p>Cash: ${money(cash)}</p>
-                <p>Bank Payout: ${money(bank)}</p>
-                <p>Sign: ${money(sign)}</p>
-            </div>
-
-            <h3>Transaction Details</h3>
-
-            <table>
-                <thead>
-                    <tr>
-                        <th>Bill No</th>
-                        <th>Guest</th>
-                        <th>Room</th>
-                        <th>Staff</th>
-                        <th>Subtotal</th>
-                        <th>Tax</th>
-                        <th>Service</th>
-                        <th>Total</th>
-                        <th>Payment</th>
-                        <th>Date</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    ${rows || '<tr><td colspan="10">No sales data available.</td></tr>'}
-                </tbody>
-            </table>
-                    <script>
-                function saveReportAsPdf(){
-
     try {
 
-        const pdfBridge =
-            window.AndroidPDF ||
-            (window.opener && window.opener.AndroidPDF);
+        const escapeHtml = value =>
+            String(value ?? '').replace(/[&<>"']/g, char => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            })[char]);
 
-        if(pdfBridge &&
-           typeof pdfBridge.saveAsPdf === 'function'){
+        const money = value =>
+            'Rp ' + (Number(value) || 0).toLocaleString('id-ID');
 
-            const reportHtml =
-                '<!DOCTYPE html>' +
-                document.documentElement.outerHTML;
+        const now = new Date();
 
-            pdfBridge.saveAsPdf(
-                document.title,
-                reportHtml
-            );
+        const today = [
+            now.getFullYear(),
+            String(now.getMonth()+1).padStart(2,'0'),
+            String(now.getDate()).padStart(2,'0')
+        ].join('-');
 
-        } else {
+        const startInput =
+            document.getElementById('reportStartDate');
 
-            alert(
-                'PDF service not found. ' +
-                'Please check Android WebView connection.'
-            );
+        const endInput =
+            document.getElementById('reportEndDate');
 
+        const monthInput =
+            document.getElementById('reportMonth');
+
+        const selectedStart = startInput ? startInput.value : '';
+        const selectedEnd = endInput ? endInput.value : '';
+        const selectedMonth = monthInput ? monthInput.value : '';
+
+        const startDate = selectedStart || selectedEnd || today;
+        const endDate = selectedEnd || selectedStart || today;
+        const monthFilter = selectedMonth || today.substring(0,7);
+
+        if(period === 'daily' && startDate > endDate){
+            reportWindow.close();
+            alert('From Date cannot be later than To Date.');
+            return;
         }
+
+        if(period !== 'daily' && period !== 'monthly'){
+            reportWindow.close();
+            alert('Invalid report period.');
+            return;
+        }
+
+        if(!Array.isArray(transactions)){
+            throw new Error('Transaction data is invalid.');
+        }
+
+        const filtered = transactions.filter(t=>{
+
+            if(!t || !t.date) return false;
+
+            const date = new Date(t.date);
+
+            if(isNaN(date.getTime())) return false;
+
+            const transactionDate = [
+                date.getFullYear(),
+                String(date.getMonth()+1).padStart(2,'0'),
+                String(date.getDate()).padStart(2,'0')
+            ].join('-');
+
+            if(period === 'daily'){
+                return transactionDate >= startDate &&
+                       transactionDate <= endDate;
+            }
+
+            return transactionDate.substring(0,7) === monthFilter;
+        });
+
+        let subtotal = 0;
+        let tax = 0;
+        let service = 0;
+        let revenue = 0;
+
+        let cash = 0;
+        let bank = 0;
+        let sign = 0;
+
+        filtered.forEach(t=>{
+
+            const transactionTotal = Number(t.total) || 0;
+
+            subtotal += Number(t.subtotal ?? t.total) || 0;
+            tax += Number(t.tax) || 0;
+            service += Number(t.service) || 0;
+            revenue += transactionTotal;
+
+            if(t.paymentMethod === 'Cash'){
+                cash += transactionTotal;
+            }
+
+            if(t.paymentMethod === 'Bank Payout'){
+                bank += transactionTotal;
+            }
+
+            if(t.paymentMethod === 'Sign'){
+                sign += transactionTotal;
+            }
+        });
+
+        const title = period === 'daily'
+            ? 'DAILY SALES REPORT - ' + startDate + ' to ' + endDate
+            : 'MONTHLY SALES REPORT - ' + monthFilter;
+
+        const rows = filtered.map(t=>{
+
+            const date = new Date(t.date);
+
+            return `
+                <tr>
+                    <td>${escapeHtml(t.billNo || t.id || '-')}</td>
+                    <td>${escapeHtml(t.guest || '-')}</td>
+                    <td>${escapeHtml(t.room || '-')}</td>
+                    <td>${escapeHtml(t.staff || '-')}</td>
+                    <td>${money(t.subtotal ?? t.total)}</td>
+                    <td>${money(t.tax)}</td>
+                    <td>${money(t.service)}</td>
+                    <td>${money(t.total)}</td>
+                    <td>${escapeHtml(t.paymentMethod || '-')}</td>
+                    <td>${escapeHtml(date.toLocaleString('en-GB'))}</td>
+                </tr>
+            `;
+        }).join('');
+
+        let settings = {};
+
+        try {
+            settings = JSON.parse(
+                localStorage.getItem('restaurantSettings') || '{}'
+            );
+
+            if(!settings || typeof settings !== 'object'){
+                settings = {};
+            }
+
+        } catch(error) {
+            settings = {};
+        }
+
+        const restaurantName =
+            escapeHtml(settings.restaurantName || 'Restaurant Name');
+
+        const restaurantLogo =
+            escapeHtml(settings.restaurantLogo || '');
+
+        reportWindow.document.open();
+
+        reportWindow.document.write(`
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <meta charset="UTF-8">
+                <meta name="viewport"
+                      content="width=device-width, initial-scale=1">
+
+                <title>${escapeHtml(title)}</title>
+
+                <style>
+                    *{
+                        box-sizing:border-box;
+                    }
+
+                    body{
+                        font-family:Arial,sans-serif;
+                        padding:20px;
+                        color:#222;
+                    }
+
+                    h1,h2{
+                        text-align:center;
+                    }
+
+                    .toolbar{
+                        display:flex;
+                        justify-content:center;
+                        gap:12px;
+                        margin-bottom:25px;
+                        padding:15px;
+                        background:#f1f3f7;
+                        border-radius:8px;
+                    }
+
+                    .toolbar button{
+                        padding:12px 22px;
+                        border:0;
+                        border-radius:6px;
+                        background:#172640;
+                        color:white;
+                        font-size:14px;
+                        font-weight:bold;
+                        cursor:pointer;
+                    }
+
+                    .toolbar .pdf{
+                        background:#315ee8;
+                    }
+
+                    .summary{
+                        margin:20px 0;
+                    }
+
+                    .summary p{
+                        margin:8px 0;
+                    }
+
+                    table{
+                        width:100%;
+                        border-collapse:collapse;
+                        font-size:10px;
+                    }
+
+                    th,td{
+                        border:1px solid #999;
+                        padding:6px;
+                        text-align:left;
+                    }
+
+                    th{
+                        background:#eee;
+                    }
+
+                    .total{
+                        font-weight:bold;
+                        font-size:17px;
+                    }
+
+                    @page{
+                        size:A4 landscape;
+                        margin:10mm;
+                    }
+
+                    @media print{
+                        body{
+                            padding:5px;
+                        }
+
+                        .toolbar{
+                            display:none !important;
+                        }
+
+                        table{
+                            font-size:9px;
+                        }
+                    }
+                </style>
+            </head>
+
+            <body>
+
+                <div class="toolbar">
+                    <button class="pdf"
+                            onclick="saveReportAsPdf()">
+                        Save as PDF
+                    </button>
+
+                    <button onclick="window.print()">
+                        Print
+                    </button>
+                </div>
+
+                <div style="text-align:center;">
+
+                    ${restaurantLogo
+                        ? `<img src="${restaurantLogo}"
+                                style="width:90px;height:90px;object-fit:contain;">`
+                        : ''
+                    }
+
+                    <h1>${restaurantName}</h1>
+
+                </div>
+
+                <h2>${escapeHtml(title)}</h2>
+
+                <div class="summary">
+
+                    <h3>Sales Summary</h3>
+
+                    <p>Total Orders: ${filtered.length}</p>
+                    <p>Subtotal: ${money(subtotal)}</p>
+                    <p>Tax: ${money(tax)}</p>
+                    <p>Service Charge: ${money(service)}</p>
+
+                    <p class="total">
+                        Grand Total Revenue: ${money(revenue)}
+                    </p>
+
+                    <h3>Payment Summary</h3>
+
+                    <p>Cash: ${money(cash)}</p>
+                    <p>Bank Payout: ${money(bank)}</p>
+                    <p>Sign: ${money(sign)}</p>
+
+                </div>
+
+                <h3>Transaction Details</h3>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Bill No</th>
+                            <th>Guest</th>
+                            <th>Room</th>
+                            <th>Staff</th>
+                            <th>Subtotal</th>
+                            <th>Tax</th>
+                            <th>Service</th>
+                            <th>Total</th>
+                            <th>Payment</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        ${rows || '<tr><td colspan="10">No sales data available.</td></tr>'}
+                    </tbody>
+                </table>
+
+                <script>
+                    function saveReportAsPdf(){
+
+                        try {
+
+                            const pdfBridge =
+                                window.AndroidPDF ||
+                                (window.opener && window.opener.AndroidPDF);
+
+                            if(!pdfBridge ||
+                               typeof pdfBridge.saveAsPdf !== 'function'){
+
+                                alert(
+                                    'PDF service not found. ' +
+                                    'Please use the Android application.'
+                                );
+
+                                return;
+                            }
+
+                            const exportDocument =
+                                document.documentElement.cloneNode(true);
+
+                            const toolbar =
+                                exportDocument.querySelector('.toolbar');
+
+                            if(toolbar){
+                                toolbar.remove();
+                            }
+
+                            exportDocument
+                                .querySelectorAll('script')
+                                .forEach(script => script.remove());
+
+                            const reportHtml =
+                                '<!DOCTYPE html>' +
+                                exportDocument.outerHTML;
+
+                            pdfBridge.saveAsPdf(
+                                document.title,
+                                reportHtml
+                            );
+
+                        } catch(error) {
+
+                            alert('PDF error: ' + error.message);
+
+                        }
+                    }
+                <\/script>
+
+            </body>
+            </html>
+        `);
+
+        reportWindow.document.close();
 
     } catch(error) {
 
-        alert('PDF error: ' + error.message);
+        reportWindow.close();
 
+        alert(
+            'Unable to generate sales report: ' +
+            error.message
+        );
     }
 }
-            <\/script>
 
-        </body>
-        </html>
-    `);
-
-    reportWindow.document.close();
-}
 
 function printBluetoothSalesReport(period){
 
