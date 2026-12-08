@@ -3155,8 +3155,8 @@ function completePayment(){
                 paymentInProgress = false;
 
                 alert(
-                    'Captain Order was printed, but its print status could not be saved.\\n\\n' +
-                    'Payment has been stopped to avoid duplicate kitchen printing.\\n' +
+                    'Captain Order was printed, but its print status could not be saved.\n\n' +
+                    'Payment has been stopped to avoid duplicate kitchen printing.\n' +
                     'Please check the Captain Order before trying again.'
                 );
 
@@ -3449,10 +3449,10 @@ function completePayment(){
     if(captainPendingData){
 
         alert(
-            'Payment completed successfully!\\n\\n' +
-            'WARNING: Captain Order could not be printed.\\n' +
+            'Payment completed successfully!\n\n' +
+            'WARNING: Captain Order could not be printed.\n' +
             'Order: ' + captainPendingData.orderNo +
-            '\\n\\nThe kitchen order has been saved in Transaction History.'
+            '\n\nThe kitchen order has been saved in Transaction History.'
         );
 
     }else{
@@ -3461,7 +3461,7 @@ function completePayment(){
     }
 
     const useBluetooth = confirm(
-        'Print receipt using Bluetooth printer?\\n\\nOK = Bluetooth\\nCancel = PDF / Android Print'
+        'Print receipt using Bluetooth printer?\n\nOK = Bluetooth\nCancel = PDF / Android Print'
     );
 
     if(useBluetooth){
