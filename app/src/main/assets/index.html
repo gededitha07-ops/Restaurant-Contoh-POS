@@ -5255,122 +5255,181 @@ function testCaptainPrinter(){
 
 
     
+
 function printCaptainOrderDelta(order){
 
-    if(!window.AndroidPrinter){
-        return 'ERROR: Android Bluetooth is not available.';
-    }
+    try{
 
-    const previous = order.captainPrintedItems || [];
-    const current = order.items || [];
+        if(!window.AndroidPrinter){
+            return 'ERROR: Android Bluetooth is not available.';
+        }
 
-    const printedMap = {};
+        if(
+            typeof window.AndroidPrinter.printCaptain !== 'function'
+        ){
+            return 'ERROR: Captain Order printer function is unavailable.';
+        }
 
-    previous.forEach(item=>{
-        printedMap[item.productIndex] =
-            (printedMap[item.productIndex] || 0) +
-            Number(item.quantity || 0);
-    });
+        if(
+            !order ||
+            typeof order !== 'object' ||
+            Array.isArray(order)
+        ){
+            return 'ERROR: Invalid order data.';
+        }
 
-    const currentMap = {};
+        const previous = order.captainPrintedItems || [];
+        const current = order.items || [];
 
-    current.forEach(item=>{
-        currentMap[item.productIndex] =
-            (currentMap[item.productIndex] || 0) +
-            Number(item.quantity || 0);
-    });
+        if(!Array.isArray(previous) || !Array.isArray(current)){
+            return 'ERROR: Invalid order item list.';
+        }
 
-    const newItems = [];
+        const buildQuantityMap = (items)=>{
 
-    Object.keys(currentMap).forEach(key=>{
+            const map = Object.create(null);
 
-        const difference =
-            currentMap[key] - (printedMap[key] || 0);
+            for(const item of items){
 
-        if(difference > 0){
+                if(
+                    !item ||
+                    !Number.isInteger(Number(item.productIndex)) ||
+                    Number(item.productIndex) < 0 ||
+                    !Number.isFinite(Number(item.quantity)) ||
+                    Number(item.quantity) <= 0
+                ){
+                    throw new Error('Invalid product quantity data.');
+                }
 
-            const product = products[Number(key)];
+                const index = Number(item.productIndex);
+                const quantity = Number(item.quantity);
 
-            if(product){
+                map[index] = (map[index] || 0) + quantity;
+
+                if(!Number.isFinite(map[index])){
+                    throw new Error('Invalid total product quantity.');
+                }
+            }
+
+            return map;
+        };
+
+        const printedMap = buildQuantityMap(previous);
+        const currentMap = buildQuantityMap(current);
+
+        const newItems = [];
+
+        Object.keys(currentMap).forEach(key=>{
+
+            const difference =
+                currentMap[key] - (printedMap[key] || 0);
+
+            if(difference > 0){
+
+                const product = products[Number(key)];
+
+                if(
+                    !product ||
+                    typeof product.name !== 'string' ||
+                    !product.name.trim()
+                ){
+                    throw new Error('Product data is missing.');
+                }
+
                 newItems.push({
-                    productIndex:Number(key),
-                    quantity:difference,
-                    name:product.name
+                    productIndex: Number(key),
+                    quantity: difference,
+                    name: product.name
                 });
             }
+        });
+
+        if(newItems.length === 0){
+            return 'NO_NEW_ITEMS';
         }
-    });
 
-    if(newItems.length === 0){
-        return 'NO_NEW_ITEMS';
-    }
+        const orderNumber =
+            order.billNo || order.orderNo || order.id;
 
-   const orderNumber = order.billNo || order.orderNo || order.id; 
-    let settings = {};
+        if(
+            orderNumber === undefined ||
+            orderNumber === null ||
+            String(orderNumber).trim() === ''
+        ){
+            return 'ERROR: Order number is missing.';
+        }
 
-try{
+        let settings = {};
 
-    const savedSettings = JSON.parse(
-        localStorage.getItem('restaurantSettings') || '{}'
-    );
+        const savedSettings = JSON.parse(
+            localStorage.getItem('restaurantSettings') || '{}'
+        );
 
-    if(
-        !savedSettings ||
-        typeof savedSettings !== 'object' ||
-        Array.isArray(savedSettings)
-    ){
-        throw new Error('Invalid restaurant settings data');
-    }
+        if(
+            !savedSettings ||
+            typeof savedSettings !== 'object' ||
+            Array.isArray(savedSettings)
+        ){
+            throw new Error('Invalid restaurant settings data.');
+        }
 
-    settings = savedSettings;
+        settings = savedSettings;
 
-}catch(error){
+        const restaurantName =
+            typeof settings.restaurantName === 'string' &&
+            settings.restaurantName.trim()
+                ? settings.restaurantName.trim()
+                : 'Restaurant Name';
 
-    console.error('Captain Order settings error:', error);
+        let output =
+            '\x1B\x40' +
+            '\x1B\x61\x01' +
+            restaurantName + '\n' +
+            '*** CAPTAIN ORDER ***\n' +
+            '--------------------------------\n' +
+            'Order: ' + orderNumber + '\n' +
+            'Date: ' + (order.date || '-') + '\n' +
+            'Staff: ' + (order.staff || '-') + '\n' +
+            'Room: ' + (order.room || '-') + '\n' +
+            'Guest: ' + (order.guest || '-') + '\n' +
+            '--------------------------------\n' +
+            '\x1B\x61\x00' +
+            'NEW ITEMS:\n\n';
 
-    return 'ERROR: Restaurant settings data is damaged.';
-}
+        newItems.forEach(item=>{
 
-const restaurantName =
-    settings.restaurantName || 'Restaurant Name';
+            output +=
+                item.name + '\n' +
+                '   QTY: ' + item.quantity + '\n\n';
+        });
 
-    let output =
-        '\x1B\x40' +
-        '\x1B\x61\x01' +
-        restaurantName + '\n' +
-        '*** CAPTAIN ORDER ***\n' +
-        '--------------------------------\n' +
-        'Order: '+orderNumber+'\n' +
-        'Date: '+order.date+'\n' +
-        'Staff: '+order.staff+'\n' +
-        'Room: '+(order.room || '-')+'\n' +
-        'Guest: '+(order.guest || '-')+'\n' +
-        '--------------------------------\n' +
-        '\x1B\x61\x00' +
-        'NEW ITEMS:\n\n';
-
-    newItems.forEach(item=>{
         output +=
-            item.name+'\n'+
-            '   QTY: '+item.quantity+'\n\n';
-    });
+            '--------------------------------\n\n\n';
 
-    output +=
-        '--------------------------------\n\n\n';
+        const result =
+            window.AndroidPrinter.printCaptain(output);
 
-    const result =
-        window.AndroidPrinter.printCaptain(output);
+        if(result !== 'PRINTED'){
 
-    if(result === 'PRINTED'){
+            return typeof result === 'string'
+                ? result
+                : 'ERROR: Invalid printer response.';
+        }
 
+        // Update printed quantities only after successful printing
         order.captainPrintedItems = current.map(item=>({
-            productIndex:item.productIndex,
-            quantity:item.quantity
+            productIndex: Number(item.productIndex),
+            quantity: Number(item.quantity)
         }));
 
-    }
+        return 'PRINTED';
 
-    return result;
+    }catch(error){
+
+        console.error('Captain Order printing error:', error);
+
+        return 'ERROR: Captain Order printing failed. Please check order data and printer connection.';
+    }
 }
 
 
