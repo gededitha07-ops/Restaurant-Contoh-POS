@@ -4915,104 +4915,190 @@ function connectCaptainPrinter(){
     }
 }
 
-
 function autoConnectPrinters(){
 
     if(!window.AndroidPrinter){
         return;
     }
 
-    const receiptAddress =
-        localStorage.getItem('restaurantPrinterAddress');
+    const setPrinterStatus = (elementId, message)=>{
+        const element = document.getElementById(elementId);
 
-    const captainAddress =
-        localStorage.getItem('restaurantCaptainPrinterAddress');
-
-    let printers = [];
-
-try{
-
-    const result = window.AndroidPrinter.getPairedPrinters();
-
-    if(typeof result !== 'string'){
-        throw new Error('Invalid Android printer response');
-    }
-
-    if(!result.startsWith('ERROR:')){
-
-        printers = JSON.parse(result);
-
-        if(
-            !Array.isArray(printers) ||
-            printers.some(printer =>
-                !printer ||
-                typeof printer.name !== 'string' ||
-                !printer.name.trim() ||
-                typeof printer.address !== 'string' ||
-                !printer.address.trim()
-            )
-        ){
-            throw new Error('Invalid printer data');
+        if(element){
+            element.textContent = message;
         }
-    }
+    };
 
-}catch(error){
+    const setPrinterName = (elementId, name)=>{
+        const element = document.getElementById(elementId);
 
-    console.error('Auto connect printer error:', error);
-
-    printers = [];
-}
-
-    // PRINTER 1 - RECEIPT
-    if(receiptAddress){
-
-        const printer = printers.find(
-            p => p.address === receiptAddress
-        );
-
-        const result =
-            window.AndroidPrinter.connect(receiptAddress);
-
-        if(result === 'CONNECTED'){
-
-            document.getElementById('printerName').value =
-                printer ? printer.name : receiptAddress;
-
-            document.getElementById('printerStatus').textContent =
-                'Status: Connected - ' +
-                (printer ? printer.name : receiptAddress);
-
-        }else{
-
-            document.getElementById('printerStatus').textContent =
-                'Status: Not Connected';
+        if(element){
+            element.value = name;
         }
-    }
+    };
 
-    // PRINTER 2 - CAPTAIN ORDER
-    if(captainAddress){
+    try{
 
-        const printer = printers.find(
-            p => p.address === captainAddress
-        );
+        const receiptAddress =
+            localStorage.getItem('restaurantPrinterAddress');
 
-        const result =
-            window.AndroidPrinter.connectCaptain(captainAddress);
+        const captainAddress =
+            localStorage.getItem('restaurantCaptainPrinterAddress');
 
-        if(result === 'CONNECTED'){
+        let printers = [];
 
-            document.getElementById('captainPrinterName').value =
-                printer ? printer.name : captainAddress;
+        // Read paired Bluetooth printers
+        try{
 
-            document.getElementById('captainPrinterStatus').textContent =
-                'Status: Connected - ' +
-                (printer ? printer.name : captainAddress);
+            if(
+                typeof window.AndroidPrinter.getPairedPrinters !== 'function'
+            ){
+                throw new Error('Bluetooth printer list is unavailable.');
+            }
 
-        }else{
+            const response =
+                window.AndroidPrinter.getPairedPrinters();
 
-            document.getElementById('captainPrinterStatus').textContent =
-                'Status: Not Connected';
+            if(typeof response !== 'string'){
+                throw new Error('Invalid printer response.');
+            }
+
+            if(!response.startsWith('ERROR:')){
+
+                printers = JSON.parse(response);
+
+                if(
+                    !Array.isArray(printers) ||
+                    printers.some(printer =>
+                        !printer ||
+                        typeof printer.name !== 'string' ||
+                        !printer.name.trim() ||
+                        typeof printer.address !== 'string' ||
+                        !printer.address.trim()
+                    )
+                ){
+                    throw new Error('Invalid printer data.');
+                }
+            }
+
+        }catch(error){
+
+            console.error('Read paired printers error:', error);
+
+            printers = [];
         }
+
+        // PRINTER 1 - RECEIPT
+        if(receiptAddress){
+
+            try{
+
+                if(
+                    typeof window.AndroidPrinter.connect !== 'function'
+                ){
+                    throw new Error('Receipt printer connection is unavailable.');
+                }
+
+                const result =
+                    window.AndroidPrinter.connect(receiptAddress);
+
+                if(result === 'CONNECTED'){
+
+                    const printer = printers.find(
+                        p => p.address === receiptAddress
+                    );
+
+                    const name =
+                        printer ? printer.name : receiptAddress;
+
+                    setPrinterName('printerName', name);
+
+                    setPrinterStatus(
+                        'printerStatus',
+                        'Status: Connected - ' + name
+                    );
+
+                }else{
+
+                    setPrinterStatus(
+                        'printerStatus',
+                        'Status: Not Connected'
+                    );
+
+                    console.error(
+                        'Receipt printer connection failed:',
+                        result
+                    );
+                }
+
+            }catch(error){
+
+                console.error('Auto connect receipt printer error:', error);
+
+                setPrinterStatus(
+                    'printerStatus',
+                    'Status: Not Connected'
+                );
+            }
+        }
+
+        // PRINTER 2 - CAPTAIN ORDER
+        if(captainAddress){
+
+            try{
+
+                if(
+                    typeof window.AndroidPrinter.connectCaptain !== 'function'
+                ){
+                    throw new Error('Captain printer connection is unavailable.');
+                }
+
+                const result =
+                    window.AndroidPrinter.connectCaptain(captainAddress);
+
+                if(result === 'CONNECTED'){
+
+                    const printer = printers.find(
+                        p => p.address === captainAddress
+                    );
+
+                    const name =
+                        printer ? printer.name : captainAddress;
+
+                    setPrinterName('captainPrinterName', name);
+
+                    setPrinterStatus(
+                        'captainPrinterStatus',
+                        'Status: Connected - ' + name
+                    );
+
+                }else{
+
+                    setPrinterStatus(
+                        'captainPrinterStatus',
+                        'Status: Not Connected'
+                    );
+
+                    console.error(
+                        'Captain printer connection failed:',
+                        result
+                    );
+                }
+
+            }catch(error){
+
+                console.error('Auto connect Captain printer error:', error);
+
+                setPrinterStatus(
+                    'captainPrinterStatus',
+                    'Status: Not Connected'
+                );
+            }
+        }
+
+    }catch(error){
+
+        console.error('Auto connect printers error:', error);
     }
 }
 
