@@ -4340,81 +4340,206 @@ function updateRestaurantDisplay(){
         loginName.textContent = name + ' POS';
     }
 }
+ 
 function backupData(){
-    if(sessionStorage.getItem('posRole') !== 'Owner'){
-        alert('Only Owner can backup data.');
-        return;
+    try {
+        if(sessionStorage.getItem('posRole') !== 'Owner'){
+            alert('Only Owner can backup data.');
+            return;
+        }
+
+        // Validate main application data
+        if(
+            !Array.isArray(products) ||
+            !Array.isArray(categories) ||
+            !Array.isArray(transactions) ||
+            !Array.isArray(heldOrders)
+        ){
+            throw new Error('Application data is invalid.');
+        }
+
+        // Validate products
+        if(products.some(product =>
+            !product ||
+            typeof product !== 'object' ||
+            Array.isArray(product) ||
+            typeof product.name !== 'string' ||
+            !product.name.trim() ||
+            !Number.isFinite(Number(product.price)) ||
+            Number(product.price) <= 0
+        )){
+            throw new Error('Product data is invalid.');
+        }
+
+        // Validate categories
+        if(categories.some(category =>
+            typeof category !== 'string' ||
+            !category.trim()
+        )){
+            throw new Error('Category data is invalid.');
+        }
+
+        // Validate transactions
+        if(transactions.some(transaction =>
+            !transaction ||
+            typeof transaction !== 'object' ||
+            Array.isArray(transaction) ||
+            !Array.isArray(transaction.items) ||
+            !Number.isFinite(Number(transaction.total)) ||
+            Number(transaction.total) < 0 ||
+            transaction.items.some(item =>
+                !item ||
+                typeof item !== 'object' ||
+                typeof item.name !== 'string' ||
+                !Number.isFinite(Number(item.price)) ||
+                Number(item.price) < 0 ||
+                !Number.isFinite(Number(item.quantity)) ||
+                Number(item.quantity) <= 0
+            )
+        )){
+            throw new Error('Transaction data is invalid.');
+        }
+
+        // Validate Held Orders
+        if(heldOrders.some(order =>
+            !order ||
+            typeof order !== 'object' ||
+            Array.isArray(order) ||
+            !Array.isArray(order.items) ||
+            order.items.some(item =>
+                !item ||
+                typeof item !== 'object' ||
+                !Number.isInteger(Number(item.productIndex)) ||
+                Number(item.productIndex) < 0 ||
+                Number(item.productIndex) >= products.length ||
+                !Number.isFinite(Number(item.quantity)) ||
+                Number(item.quantity) <= 0
+            )
+        )){
+            throw new Error('Held Order data is invalid.');
+        }
+
+        // Read and validate restaurant settings
+        let savedSettings;
+        let savedPrinterSettings;
+
+        try {
+            savedSettings = JSON.parse(
+                localStorage.getItem('restaurantSettings') || '{}'
+            );
+
+            savedPrinterSettings = JSON.parse(
+                localStorage.getItem('restaurantPrinterSettings') || '{}'
+            );
+        } catch(error) {
+            throw new Error('Settings data cannot be read.');
+        }
+
+        if(
+            !savedSettings ||
+            typeof savedSettings !== 'object' ||
+            Array.isArray(savedSettings)
+        ){
+            throw new Error('Restaurant settings are invalid.');
+        }
+
+        if(
+            !savedPrinterSettings ||
+            typeof savedPrinterSettings !== 'object' ||
+            Array.isArray(savedPrinterSettings)
+        ){
+            throw new Error('Printer settings are invalid.');
+        }
+
+        // Validate PINs only when they are stored
+        const ownerPin = localStorage.getItem('ownerPin');
+        const cashierPin = localStorage.getItem('cashierPin');
+
+        if(
+            (ownerPin !== null && !/^\d{4,6}$/.test(ownerPin)) ||
+            (cashierPin !== null && !/^\d{4,6}$/.test(cashierPin))
+        ){
+            throw new Error('Stored PIN data is invalid. Please check PIN settings.');
+        }
+
+        // Validate printer addresses
+        const receiptPrinterAddress =
+            localStorage.getItem('restaurantPrinterAddress');
+
+        const captainPrinterAddress =
+            localStorage.getItem('restaurantCaptainPrinterAddress');
+
+        if(
+            (receiptPrinterAddress !== null &&
+             typeof receiptPrinterAddress !== 'string') ||
+            (captainPrinterAddress !== null &&
+             typeof captainPrinterAddress !== 'string')
+        ){
+            throw new Error('Printer address data is invalid.');
+        }
+
+        // Preserve the highest Bill number
+        const highestBillNo = Number(getHighestBillNo());
+
+        if(!Number.isFinite(highestBillNo) || highestBillNo < 0){
+            throw new Error('Last Bill number is invalid.');
+        }
+
+        // Prepare backup
+        const backup = {
+            products: products,
+            categories: categories,
+            transactions: transactions,
+            heldOrders: heldOrders,
+            settings: savedSettings,
+            printerSettings: savedPrinterSettings,
+            lastBillNo: highestBillNo,
+            backupDate: new Date().toISOString()
+        };
+
+        // Include PINs only when they actually exist
+        if(ownerPin !== null){
+            backup.ownerPin = ownerPin;
+        }
+
+        if(cashierPin !== null){
+            backup.cashierPin = cashierPin;
+        }
+
+        if(receiptPrinterAddress !== null){
+            backup.receiptPrinterAddress = receiptPrinterAddress;
+        }
+
+        if(captainPrinterAddress !== null){
+            backup.captainPrinterAddress = captainPrinterAddress;
+        }
+
+        const data = JSON.stringify(backup, null, 2);
+
+        if(!data || data.length < 2){
+            throw new Error('Could not create backup data.');
+        }
+
+        // Check Android backup bridge
+        if(
+            typeof Android === 'undefined' ||
+            typeof Android.backupData !== 'function'
+        ){
+            alert('Backup feature is not available on this device.');
+            return;
+        }
+
+        Android.backupData(data);
+
+    } catch(error) {
+        console.error('Backup error:', error);
+        alert(
+            'Backup failed.\n' +
+            (error.message || 'Please check your application data.')
+        );
     }
-let savedSettings = {};
-let savedPrinterSettings = {};
-
-try{
-    const settingsData = JSON.parse(
-        localStorage.getItem('restaurantSettings') || '{}'
-    );
-
-    const printerData = JSON.parse(
-        localStorage.getItem('restaurantPrinterSettings') || '{}'
-    );
-
-    if(
-        !settingsData ||
-        typeof settingsData !== 'object' ||
-        Array.isArray(settingsData)
-    ){
-        throw new Error('Invalid settings data');
-    }
-
-    if(
-        !printerData ||
-        typeof printerData !== 'object' ||
-        Array.isArray(printerData)
-    ){
-        throw new Error('Invalid printer settings data');
-    }
-
-    savedSettings = settingsData;
-    savedPrinterSettings = printerData;
-
-}catch(error){
-    alert('Backup failed: Settings data is damaged. Please check Settings first.');
-    return;
 }
-const backup = {
-    products: products,
-    categories: categories,
-    transactions: transactions,
-    heldOrders: heldOrders,
-
-    ownerPin: localStorage.getItem('ownerPin') || '1234',
-    cashierPin: localStorage.getItem('cashierPin') || '0000',
-
-    settings: savedSettings,
-
-    printerSettings: savedPrinterSettings,
-
-    receiptPrinterAddress:
-        localStorage.getItem('restaurantPrinterAddress') || '',
-
-    captainPrinterAddress:
-        localStorage.getItem('restaurantCaptainPrinterAddress') || '',
-
-    lastBillNo: getHighestBillNo(),
-
-    backupDate: new Date().toISOString()
-};
-
-    const data = JSON.stringify(backup, null, 2);
-
-    if(typeof Android === 'undefined' ||
-       typeof Android.backupData !== 'function'){
-        alert('Backup feature is not available.');
-        return;
-    }
-
-    Android.backupData(data);
-}
-
+   
 function restoreData(){
     if(sessionStorage.getItem('posRole') !== 'Owner'){
         alert('Only Owner can restore data.');
