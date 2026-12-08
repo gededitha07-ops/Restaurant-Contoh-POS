@@ -5080,22 +5080,72 @@ try {
     );
 }
 
+
 function restoreData(){
-    if(sessionStorage.getItem('posRole') !== 'Owner'){
-        alert('Only Owner can restore data.');
-        return;
-    }
+    try {
+        if(sessionStorage.getItem('posRole') !== 'Owner'){
+            alert('Only Owner can restore data.');
+            return;
+        }
 
-    if(!confirm('Restore backup? Current data will be replaced.')){
-        return;
-    }
+        if(!confirm('Restore backup? Current data will be replaced.')){
+            return;
+        }
 
-    if(typeof AndroidRestore === 'undefined'){
-        alert('Android Restore feature is not available.');
-        return;
-    }
+        // Android native restore
+        if(
+            typeof AndroidRestore !== 'undefined' &&
+            typeof AndroidRestore.openRestorePicker === 'function'
+        ){
+            AndroidRestore.openRestorePicker();
+            return;
+        }
 
-    AndroidRestore.openRestorePicker();
+        // Browser / PC restore
+        const input = document.createElement('input');
+
+        input.type = 'file';
+        input.accept = '.json,application/json';
+
+        input.onchange = function(){
+            const file = input.files && input.files[0];
+
+            if(!file) return;
+
+            if(!file.name.toLowerCase().endsWith('.json')){
+                alert('Please select a valid JSON backup file.');
+                return;
+            }
+
+            const reader = new FileReader();
+
+            reader.onload = function(){
+                try {
+                    if(typeof handleRestoreJson !== 'function'){
+                        throw new Error('Restore handler is unavailable.');
+                    }
+
+                    handleRestoreJson(reader.result);
+
+                } catch(error) {
+                    console.error('Browser restore error:', error);
+                    alert('Restore failed: ' + error.message);
+                }
+            };
+
+            reader.onerror = function(){
+                alert('Could not read the selected backup file.');
+            };
+
+            reader.readAsText(file);
+        };
+
+        input.click();
+
+    } catch(error) {
+        console.error('Restore error:', error);
+        alert('Restore failed: ' + error.message);
+    }
 }
 
 
