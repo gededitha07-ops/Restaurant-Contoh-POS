@@ -1899,81 +1899,186 @@ function holdOrder(){
         return;
     }
 
-    const staff=document.getElementById('orderStaffName').value.trim();
-    const room=document.getElementById('orderRoomNumber').value.trim();
-    const guest=document.getElementById('orderGuestName').value.trim();
+    const staffInput=document.getElementById('orderStaffName');
+    const roomInput=document.getElementById('orderRoomNumber');
+    const guestInput=document.getElementById('orderGuestName');
+
+    if(!staffInput || !roomInput || !guestInput){
+        alert('Order form is unavailable. Please refresh the application.');
+        return;
+    }
+
+    const staff=staffInput.value.trim();
+    const room=roomInput.value.trim();
+    const guest=guestInput.value.trim();
 
     if(!staff){
         alert('Please enter Staff Name.');
         return;
     }
 
-    let order;
+    // Validate cart before changing any order data
+    const newItems=[];
 
-    if(editingHeldOrder!==null){
+    for(const item of cart){
 
-        order=heldOrders.find(
-            item=>item.id===editingHeldOrder
-        );
+        const productIndex=Number(item.productIndex);
+        const quantity=Number(item.quantity);
 
-        if(!order){
-            alert('Held order not found. Please check your order.');
+        if(
+            !Number.isInteger(productIndex) ||
+            productIndex<0 ||
+            !products[productIndex] ||
+            !Number.isFinite(quantity) ||
+            quantity<=0
+        ){
+            alert('Invalid order item. Please check your cart.');
             return;
         }
 
-        // Assign a Bill Number to an older held order if needed
-        if(!order.billNo){
-
-            const newBillNo=getHighestBillNo()+1;
-
-            localStorage.setItem('lastBillNo',String(newBillNo));
-
-            order.billNo=String(newBillNo).padStart(4,'0');
-            order.orderNo=order.billNo;
-        }
-
-        order.staff=staff;
-        order.room=room;
-        order.guest=guest;
-
-    }else{
-
-        const newId=Date.now();
-        const newBillNo=getHighestBillNo()+1;
-        const billNumber=String(newBillNo).padStart(4,'0');
-
-        localStorage.setItem('lastBillNo',String(newBillNo));
-
-        order={
-            id:newId,
-            billNo:billNumber,
-            orderNo:billNumber,
-            staff:staff,
-            room:room,
-            guest:guest,
-            items:[],
-            captainPrintedItems:[],
-            date:new Date().toLocaleString('en-GB')
-        };
-
-        heldOrders.push(order);
+        newItems.push({
+            productIndex:productIndex,
+            quantity:quantity
+        });
     }
 
-    // Keep the same Bill Number for every additional order
-    order.orderNo=order.billNo;
+    let nextHeldOrders;
+    let order;
+    let newBillNo;
 
-    order.items=cart.map(item=>({
-        productIndex:item.productIndex,
-        quantity:item.quantity
-    }));
+    try{
 
-    const printResult=printCaptainOrderDelta(order);
+        // Work on a copy so failed storage does not damage current data
+        nextHeldOrders=JSON.parse(JSON.stringify(heldOrders));
 
-    localStorage.setItem(
-        'restaurantHeldOrders',
-        JSON.stringify(heldOrders)
-    );
+        if(editingHeldOrder!==null){
 
+            order=nextHeldOrders.find(
+                item=>item.id===editingHeldOrder
+            );
+
+            if(!order){
+                alert('Held order not found. Please check your order.');
+                return;
+            }
+
+            if(!order.billNo){
+
+                newBillNo=getHighestBillNo()+1;
+
+                order.billNo=String(newBillNo).padStart(4,'0');
+            }
+
+            order.staff=staff;
+            order.room=room;
+            order.guest=guest;
+
+        }else{
+
+            newBillNo=getHighestBillNo()+1;
+
+            const billNumber=String(newBillNo).padStart(4,'0');
+
+            order={
+                id:Date.now(),
+                billNo:billNumber,
+                orderNo:billNumber,
+                staff:staff,
+                room:room,
+                guest:guest,
+                items:[],
+                captainPrintedItems:[],
+                date:new Date().toLocaleString('en-GB')
+            };
+
+            nextHeldOrders.push(order);
+        }
+
+        // Keep the same Bill Number
+        order.orderNo=order.billNo;
+
+        if(!Array.isArray(order.captainPrintedItems)){
+            order.captainPrintedItems=[];
+        }
+
+        order.items=newItems;
+
+        // Save the order BEFORE sending it to the printer
+        localStorage.setItem(
+            'restaurantHeldOrders',
+            JSON.stringify(nextHeldOrders)
+        );
+
+        // Update memory only after the first save succeeds
+        heldOrders=nextHeldOrders;
+
+    }catch(error){
+
+        console.error('Hold order storage error:',error);
+
+        alert(
+            'Unable to save this order.\n\n' +
+            'Your current cart has been preserved.\n' +
+            'Please check device storage and try again.'
+        );
+
+        return;
+    }
+
+    // Save bill sequence separately.
+    // The saved held order already contains its Bill Number.
+    try{
+
+        const highest=getHighestBillNo();
+
+        localStorage.setItem(
+            'lastBillNo',
+            String(Math.max(highest,newBillNo || 0))
+        );
+
+    }catch(error){
+
+        console.error('Bill number storage warning:',error);
+    }
+
+    // Print only after the order has been saved
+    let printResult='';
+
+    try{
+
+        printResult=printCaptainOrderDelta(order);
+
+    }catch(error){
+
+        console.error('Captain Order printing error:',error);
+
+        printResult='ERROR: Captain Order printing failed.';
+    }
+
+    let printStatusSaved=true;
+
+    // Save printed quantities after successful printing
+    if(printResult==='PRINTED'){
+
+        try{
+
+            localStorage.setItem(
+                'restaurantHeldOrders',
+                JSON.stringify(heldOrders)
+            );
+
+        }catch(error){
+
+            printStatusSaved=false;
+
+            console.error(
+                'Captain print status storage error:',
+                error
+            );
+        }
+    }
+
+    // The order is safely held at this point
     editingHeldOrder=null;
 
     cart=[];
@@ -1981,21 +2086,42 @@ function holdOrder(){
     renderHeldOrders();
     updateDashboard();
 
-    document.getElementById('orderStaffName').value='';
-    document.getElementById('orderRoomNumber').value='';
-    document.getElementById('orderGuestName').value='';
+    staffInput.value='';
+    roomInput.value='';
+    guestInput.value='';
 
-    if(printResult==='PRINTED' ||
-       printResult==='NO_NEW_ITEMS'){
+    if(printResult==='PRINTED' && printStatusSaved){
 
-        alert('Order held successfully. Bill No: '+order.billNo);
+        alert(
+            'Order held successfully.\n' +
+            'Bill No: '+order.billNo+
+            '\nCaptain Order printed successfully.'
+        );
+
+    }else if(printResult==='NO_NEW_ITEMS'){
+
+        alert(
+            'Order held successfully.\n' +
+            'Bill No: '+order.billNo+
+            '\nNo new items to print.'
+        );
+
+    }else if(printResult==='PRINTED' && !printStatusSaved){
+
+        alert(
+            'Order held successfully.\n' +
+            'Bill No: '+order.billNo+
+            '\n\nThe printer reported success, but the print status could not be saved.'+
+            '\nPlease check the Captain Order before attempting to print again.'
+        );
 
     }else{
 
         alert(
-            'Order held successfully. Bill No: '+order.billNo+
+            'Order held successfully.\n' +
+            'Bill No: '+order.billNo+
             '\n\nCaptain Order printing failed:\n'+
-            printResult+
+            (printResult || 'Unknown printer error')+
             '\n\nPlease check the printer connection.'
         );
     }
