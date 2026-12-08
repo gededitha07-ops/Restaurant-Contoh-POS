@@ -2917,177 +2917,254 @@ function getHighestBillNo(list = transactions){
 }
     
 let paymentInProgress = false;
-    function completePayment(){
+  
+function completePayment(){
 
     if(paymentInProgress){
         alert('Payment is already being processed.');
         return;
     }
 
-    if(cart.length===0){
+    if(!Array.isArray(cart) || cart.length === 0){
         alert('No items in order.');
         return;
     }
 
-    const staff=document.getElementById('orderStaffName').value.trim();
-    const room=document.getElementById('orderRoomNumber').value.trim();
-    const guest=document.getElementById('orderGuestName').value.trim();
-    const method=document.getElementById('paymentMethod').value;
+    if(
+        !Array.isArray(products) ||
+        !Array.isArray(transactions) ||
+        !Array.isArray(heldOrders)
+    ){
+        alert('Order data is invalid. Please refresh the application.');
+        return;
+    }
+
+    const staffInput = document.getElementById('orderStaffName');
+    const roomInput = document.getElementById('orderRoomNumber');
+    const guestInput = document.getElementById('orderGuestName');
+    const methodInput = document.getElementById('paymentMethod');
+
+    if(!staffInput || !roomInput || !guestInput || !methodInput){
+        alert('Payment form is incomplete. Please refresh the application.');
+        return;
+    }
+
+    const staff = staffInput.value.trim();
+    const room = roomInput.value.trim();
+    const guest = guestInput.value.trim();
+    const method = methodInput.value;
 
     if(!staff){
         alert('Please enter Staff Name.');
         return;
     }
 
-    let subtotal=0;
-    const items=[];
+    if(!['Cash','Bank Payout','Sign'].includes(method)){
+        alert('Invalid payment method.');
+        return;
+    }
 
+    let subtotal = 0;
+    const items = [];
+
+    // Validate all cart items before processing payment
     for(const item of cart){
-        const product=products[item.productIndex];
 
-        if(!product){
+        if(
+            !item ||
+            !Number.isInteger(item.productIndex) ||
+            item.productIndex < 0 ||
+            item.productIndex >= products.length
+        ){
+            alert('Invalid product in order. Please check your cart.');
+            return;
+        }
+
+        const product = products[item.productIndex];
+
+        if(!product || typeof product !== 'object'){
             alert('A product in this order is no longer available.');
             return;
         }
+
         const itemPrice = Number(product.price);
-const itemQuantity = Number(item.quantity);
+        const itemQuantity = Number(item.quantity);
 
-if(
-    !Number.isFinite(itemPrice) ||
-    itemPrice <= 0 ||
-    !Number.isFinite(itemQuantity) ||
-    itemQuantity <= 0
-){
-    alert('Invalid product price or quantity. Please check the order.');
-    return;
-}
+        if(
+            !Number.isFinite(itemPrice) ||
+            itemPrice <= 0 ||
+            !Number.isSafeInteger(itemQuantity) ||
+            itemQuantity <= 0
+        ){
+            alert('Invalid product price or quantity. Please check the order.');
+            return;
+        }
 
-       if(product.stockMode==='with'){
+        if(product.stockMode === 'with'){
 
-    const availableStock = Number(product.stockQuantity);
-    const requestedQuantity = Number(item.quantity);
+            const availableStock = Number(product.stockQuantity);
 
-    if(
-        !Number.isFinite(availableStock) ||
-        !Number.isFinite(requestedQuantity) ||
-        requestedQuantity <= 0 ||
-        availableStock < requestedQuantity
-    ){
-        alert('Insufficient or invalid stock for '+product.name);
-        return;
-    }
-}
+            if(
+                !Number.isSafeInteger(availableStock) ||
+                availableStock < 0 ||
+                itemQuantity > availableStock
+            ){
+                alert('Insufficient or invalid stock for ' + product.name);
+                return;
+            }
+        }
 
-       const itemSubtotal = itemPrice * itemQuantity; 
-        subtotal+=itemSubtotal;
+        const itemSubtotal = itemPrice * itemQuantity;
+
+        if(!Number.isFinite(itemSubtotal)){
+            alert('Invalid item total. Please check the product price.');
+            return;
+        }
+
+        subtotal += itemSubtotal;
+
+        if(!Number.isFinite(subtotal)){
+            alert('Order total is too large.');
+            return;
+        }
 
         items.push({
-            name:product.name,
-            price:Number(product.price),
-            quantity:item.quantity,
-            subtotal:itemSubtotal
+            name: product.name,
+            price: itemPrice,
+            quantity: itemQuantity,
+            subtotal: itemSubtotal
         });
     }
 
-   let settings = {};
+    // Validate restaurant settings
+    let settings = {};
 
-try{
+    try{
 
-    const savedSettings = JSON.parse(
-        localStorage.getItem('restaurantSettings') || '{}'
-    );
+        const savedSettings = JSON.parse(
+            localStorage.getItem('restaurantSettings') || '{}'
+        );
 
-    if(
-        !savedSettings ||
-        typeof savedSettings !== 'object' ||
-        Array.isArray(savedSettings)
-    ){
-        throw new Error('Invalid settings data');
+        if(
+            !savedSettings ||
+            typeof savedSettings !== 'object' ||
+            Array.isArray(savedSettings)
+        ){
+            throw new Error('Invalid settings data.');
+        }
+
+        settings = savedSettings;
+
+    }catch(error){
+
+        console.error('Payment settings error:', error);
+
+        alert(
+            'Settings data is damaged. Please check Settings before processing payment.'
+        );
+
+        return;
     }
 
-    settings = savedSettings;
-
-}catch(error){
-
-    console.error('Payment settings error:', error);
-
-    alert(
-        'Settings data is damaged. Please check Settings before processing payment.'
-    );
-
-    return;
-} 
-
     const taxRate = Number(settings.tax ?? 0);
-const serviceRate = Number(settings.service ?? 0);
+    const serviceRate = Number(settings.service ?? 0);
 
-if(
-    !Number.isFinite(taxRate) ||
-    taxRate < 0 ||
-    taxRate > 100 ||
-    !Number.isFinite(serviceRate) ||
-    serviceRate < 0 ||
-    serviceRate > 100
-){
-    alert('Invalid tax or service settings. Please check Settings.');
-    return;
-}
-    const tax=Math.round(subtotal*taxRate/100);
-    const service=Math.round(subtotal*serviceRate/100);
-    const total=subtotal+tax+service;
-    const paymentSnapshot = {
-    products: JSON.stringify(products),
-    transactions: JSON.stringify(transactions),
-    heldOrders: JSON.stringify(heldOrders),
-    lastBillNo: localStorage.getItem('lastBillNo'),
-    editingHeldOrder: editingHeldOrder
-};    
-      paymentInProgress = true;  
-    
+    if(
+        !Number.isFinite(taxRate) ||
+        taxRate < 0 ||
+        taxRate > 100 ||
+        !Number.isFinite(serviceRate) ||
+        serviceRate < 0 ||
+        serviceRate > 100
+    ){
+        alert('Invalid tax or service settings. Please check Settings.');
+        return;
+    }
 
-// Check and print any Captain Order items not printed yet
-let captainPrintResult = 'NO_HELD_ORDER';
-let captainPendingData = null;
+    const tax = Math.round(subtotal * taxRate / 100);
+    const service = Math.round(subtotal * serviceRate / 100);
+    const total = subtotal + tax + service;
 
-if(editingHeldOrder !== null){
+    if(
+        !Number.isFinite(tax) ||
+        !Number.isFinite(service) ||
+        !Number.isFinite(total)
+    ){
+        alert('Invalid payment total.');
+        return;
+    }
 
-    const captainOrder = heldOrders.find(
-        order => order.id === editingHeldOrder
-    );
+    // Check edited Held Order before printing
+    let captainOrder = null;
 
+    if(editingHeldOrder !== null){
+
+        captainOrder = heldOrders.find(
+            order => order.id === editingHeldOrder
+        );
+
+        if(!captainOrder){
+            alert('Held order not found. Please reload the order.');
+            return;
+        }
+    }
+
+    paymentInProgress = true;
+
+    let captainPrintResult = 'NO_HELD_ORDER';
+    let captainPendingData = null;
+
+    // Print only new Captain Order items
     if(captainOrder){
 
-        // Update held order using the latest cart data
         captainOrder.items = cart.map(item => ({
-            ...item
+            productIndex: item.productIndex,
+            quantity: Number(item.quantity)
         }));
 
         captainOrder.staff = staff;
         captainOrder.room = room;
         captainOrder.guest = guest;
 
-        // Print only new items or additional quantities
         try{
 
-    captainPrintResult = printCaptainOrderDelta(captainOrder);
+            captainPrintResult = printCaptainOrderDelta(captainOrder);
 
-}catch(error){
+        }catch(error){
 
-    products = JSON.parse(paymentSnapshot.products);
-    transactions = JSON.parse(paymentSnapshot.transactions);
-    heldOrders = JSON.parse(paymentSnapshot.heldOrders);
-    editingHeldOrder = paymentSnapshot.editingHeldOrder;
+            console.error('Captain Order print error:', error);
 
-    paymentInProgress = false;
+            captainPrintResult =
+                'ERROR: Captain Order printing failed.';
+        }
 
-    console.error('Captain Order print error:', error);
+        // Save successful print status BEFORE payment changes
+        if(captainPrintResult === 'PRINTED'){
 
-    alert(
-        'Captain Order printing failed. Payment was cancelled. Please check the printer and try again.'
-    );
+            try{
 
-    return;
-}
+                localStorage.setItem(
+                    'restaurantHeldOrders',
+                    JSON.stringify(heldOrders)
+                );
+
+            }catch(error){
+
+                console.error('Captain print status storage error:', error);
+
+                paymentInProgress = false;
+
+                alert(
+                    'Captain Order was printed, but its print status could not be saved.\\n\\n' +
+                    'Payment has been stopped to avoid duplicate kitchen printing.\\n' +
+                    'Please check the Captain Order before trying again.'
+                );
+
+                return;
+            }
+        }
+
+        // Keep failed Captain Order items in transaction history
         if(
             captainPrintResult !== 'PRINTED' &&
             captainPrintResult !== 'NO_NEW_ITEMS'
@@ -3097,26 +3174,34 @@ if(editingHeldOrder !== null){
             const currentMap = {};
 
             (captainOrder.captainPrintedItems || []).forEach(item=>{
-                printedMap[item.productIndex] =
-                    (printedMap[item.productIndex] || 0) +
-                    Number(item.quantity || 0);
+
+                const index = Number(item.productIndex);
+                const quantity = Number(item.quantity);
+
+                printedMap[index] =
+                    (printedMap[index] || 0) + quantity;
             });
 
             (captainOrder.items || []).forEach(item=>{
-                currentMap[item.productIndex] =
-                    (currentMap[item.productIndex] || 0) +
-                    Number(item.quantity || 0);
+
+                const index = Number(item.productIndex);
+                const quantity = Number(item.quantity);
+
+                currentMap[index] =
+                    (currentMap[index] || 0) + quantity;
             });
 
             const pendingItems = [];
 
             Object.keys(currentMap).forEach(key=>{
+
                 const difference =
                     currentMap[key] - (printedMap[key] || 0);
 
                 const product = products[Number(key)];
 
                 if(difference > 0 && product){
+
                     pendingItems.push({
                         name: product.name,
                         quantity: difference
@@ -3127,179 +3212,265 @@ if(editingHeldOrder !== null){
             captainPendingData = {
                 orderNo: captainOrder.orderNo || captainOrder.id,
                 date: captainOrder.date,
-                staff: captainOrder.staff,
-                room: captainOrder.room,
-                guest: captainOrder.guest,
+                staff: staff,
+                room: room,
+                guest: guest,
                 items: pendingItems,
                 status: 'PENDING'
             };
         }
     }
-}
 
+    // Snapshot AFTER successful Captain Order print status is saved
+    let paymentSnapshot;
 
-    cart.forEach(item=>{
-    const product=products[item.productIndex];
+    try{
 
-    if(product && product.stockMode==='with'){
-        product.stockQuantity-=item.quantity;
+        paymentSnapshot = {
+            products: JSON.stringify(products),
+            transactions: JSON.stringify(transactions),
+            heldOrders: JSON.stringify(heldOrders),
+            lastBillNo: localStorage.getItem('lastBillNo'),
+            editingHeldOrder: editingHeldOrder
+        };
+
+    }catch(error){
+
+        paymentInProgress = false;
+
+        console.error('Payment snapshot error:', error);
+
+        alert('Unable to prepare payment data. No payment was processed.');
+        return;
     }
-});
 
+    // Determine Bill Number before removing Held Order
+    let newBillNo;
 
-const heldOrderForPayment = editingHeldOrder !== null
-    ? heldOrders.find(order => order.id === editingHeldOrder)
-    : null;
+    try{
 
-const newBillNo = (
-    heldOrderForPayment && heldOrderForPayment.billNo
-)
-    ? getBillNumberValue(heldOrderForPayment.billNo)
-    : getHighestBillNo() + 1;
+        const heldOrderForPayment = editingHeldOrder !== null
+            ? heldOrders.find(order => order.id === editingHeldOrder)
+            : null;
 
+        newBillNo = (
+            heldOrderForPayment &&
+            heldOrderForPayment.billNo
+        )
+            ? getBillNumberValue(heldOrderForPayment.billNo)
+            : getHighestBillNo() + 1;
 
+        if(
+            !Number.isSafeInteger(newBillNo) ||
+            newBillNo <= 0
+        ){
+            throw new Error('Invalid bill number.');
+        }
 
-const transaction={
-    id:Date.now(),
-    billNo:String(newBillNo).padStart(4,'0'),
-    captainOrderNo:String(newBillNo).padStart(4,'0'), 
-        staff:staff,
-        room:room,
-        guest:guest,
-        items:items,
-        subtotal:subtotal,
-        taxRate:taxRate,
-        serviceRate:serviceRate,
-        tax:tax,
-        service:service,
-        total:total,
-        paymentMethod:method,
-       date:new Date().toISOString(),
-       captainOrderPending:captainPendingData
+    }catch(error){
+
+        paymentInProgress = false;
+
+        console.error('Bill number error:', error);
+
+        alert('Unable to generate a valid Bill Number.');
+        return;
+    }
+
+    // Deduct stock only after all stock checks have passed
+    try{
+
+        cart.forEach(item=>{
+
+            const product = products[item.productIndex];
+
+            if(product.stockMode === 'with'){
+
+                const availableStock = Number(product.stockQuantity);
+                const quantity = Number(item.quantity);
+
+                if(
+                    !Number.isSafeInteger(availableStock) ||
+                    !Number.isSafeInteger(quantity) ||
+                    quantity <= 0 ||
+                    availableStock < quantity
+                ){
+                    throw new Error(
+                        'Stock changed during payment for ' + product.name
+                    );
+                }
+
+                product.stockQuantity = availableStock - quantity;
+            }
+        });
+
+    }catch(error){
+
+        products = JSON.parse(paymentSnapshot.products);
+        transactions = JSON.parse(paymentSnapshot.transactions);
+        heldOrders = JSON.parse(paymentSnapshot.heldOrders);
+        editingHeldOrder = paymentSnapshot.editingHeldOrder;
+
+        paymentInProgress = false;
+
+        console.error('Stock deduction error:', error);
+
+        alert(
+            'Stock could not be updated. Payment was cancelled and original data was restored.'
+        );
+
+        return;
+    }
+
+    const transaction = {
+        id: Date.now(),
+        billNo: String(newBillNo).padStart(4,'0'),
+        captainOrderNo: String(newBillNo).padStart(4,'0'),
+        staff: staff,
+        room: room,
+        guest: guest,
+        items: items,
+        subtotal: subtotal,
+        taxRate: taxRate,
+        serviceRate: serviceRate,
+        tax: tax,
+        service: service,
+        total: total,
+        paymentMethod: method,
+        date: new Date().toISOString(),
+        captainOrderPending: captainPendingData
     };
 
     transactions.push(transaction);
 
-// Remove completed order from Held Orders
-if(editingHeldOrder!==null){
+    // Remove completed Held Order
+    if(editingHeldOrder !== null){
 
-    heldOrders=heldOrders.filter(
-        order=>order.id!==editingHeldOrder
-    );
+        heldOrders = heldOrders.filter(
+            order => order.id !== editingHeldOrder
+        );
 
-    editingHeldOrder=null;
+        editingHeldOrder = null;
+    }
 
-}
-
-try{
-
-    localStorage.setItem(
-        'restaurantProducts',
-        JSON.stringify(products)
-    );
-
-    localStorage.setItem(
-        'restaurantTransactions',
-        JSON.stringify(transactions)
-    );
-
-    localStorage.setItem(
-        'restaurantHeldOrders',
-        JSON.stringify(heldOrders)
-    );
-    
-    localStorage.setItem(
-    'lastBillNo',
-    String(Math.max(getHighestBillNo(), newBillNo))
-);
-
-}catch(error){
-
-    // Restore original data in memory
-    products = JSON.parse(paymentSnapshot.products);
-    transactions = JSON.parse(paymentSnapshot.transactions);
-    heldOrders = JSON.parse(paymentSnapshot.heldOrders);
-    editingHeldOrder = paymentSnapshot.editingHeldOrder;
-
-    // Restore original data in localStorage
+    // Save all payment data
     try{
 
         localStorage.setItem(
             'restaurantProducts',
-            paymentSnapshot.products
+            JSON.stringify(products)
         );
 
         localStorage.setItem(
             'restaurantTransactions',
-            paymentSnapshot.transactions
+            JSON.stringify(transactions)
         );
 
         localStorage.setItem(
             'restaurantHeldOrders',
-            paymentSnapshot.heldOrders
+            JSON.stringify(heldOrders)
         );
 
-        if(paymentSnapshot.lastBillNo === null){
-            localStorage.removeItem('lastBillNo');
-        }else{
+        localStorage.setItem(
+            'lastBillNo',
+            String(Math.max(getHighestBillNo(), newBillNo))
+        );
+
+    }catch(error){
+
+        // Restore original payment data.
+        // Snapshot retains Captain Order print status if printing succeeded.
+        products = JSON.parse(paymentSnapshot.products);
+        transactions = JSON.parse(paymentSnapshot.transactions);
+        heldOrders = JSON.parse(paymentSnapshot.heldOrders);
+        editingHeldOrder = paymentSnapshot.editingHeldOrder;
+
+        try{
+
             localStorage.setItem(
-                'lastBillNo',
-                paymentSnapshot.lastBillNo
+                'restaurantProducts',
+                paymentSnapshot.products
             );
+
+            localStorage.setItem(
+                'restaurantTransactions',
+                paymentSnapshot.transactions
+            );
+
+            localStorage.setItem(
+                'restaurantHeldOrders',
+                paymentSnapshot.heldOrders
+            );
+
+            if(paymentSnapshot.lastBillNo === null){
+
+                localStorage.removeItem('lastBillNo');
+
+            }else{
+
+                localStorage.setItem(
+                    'lastBillNo',
+                    paymentSnapshot.lastBillNo
+                );
+            }
+
+        }catch(restoreError){
+
+            console.error('Payment rollback failed:', restoreError);
         }
 
-    }catch(restoreError){
-        console.error('Payment rollback failed:', restoreError);
+        paymentInProgress = false;
+
+        console.error('Payment save error:', error);
+
+        alert(
+            'Payment could not be saved. Original payment data has been restored where possible. Please check device storage.'
+        );
+
+        return;
     }
 
     paymentInProgress = false;
 
-    alert(
-        'Payment could not be saved. Original data has been restored where possible. Please check device storage.'
-    );
+    updateDashboard();
+    renderHeldOrders();
+    renderTransactionHistory();
 
-    return;
-}
-
-paymentInProgress = false;     
-
-updateDashboard();
-renderHeldOrders();
-renderTransactionHistory();
-
-    cart=[];
+    cart = [];
     renderCart();
     renderProducts();
 
-    document.getElementById('orderStaffName').value='';
-    document.getElementById('orderRoomNumber').value='';
-    document.getElementById('orderGuestName').value='';
-    document.getElementById('paymentSection').style.display='none';
+    staffInput.value = '';
+    roomInput.value = '';
+    guestInput.value = '';
+
+    document.getElementById('paymentSection').style.display = 'none';
 
     if(captainPendingData){
 
-    alert(
-        'Payment completed successfully!\n\n' +
-        'WARNING: Captain Order could not be printed.\n' +
-        'Order: ' + captainPendingData.orderNo +
-        '\n\nThe kitchen order has been saved in Transaction History.'
+        alert(
+            'Payment completed successfully!\\n\\n' +
+            'WARNING: Captain Order could not be printed.\\n' +
+            'Order: ' + captainPendingData.orderNo +
+            '\\n\\nThe kitchen order has been saved in Transaction History.'
+        );
+
+    }else{
+
+        alert('Payment completed successfully!');
+    }
+
+    const useBluetooth = confirm(
+        'Print receipt using Bluetooth printer?\\n\\nOK = Bluetooth\\nCancel = PDF / Android Print'
     );
 
-}else{
-
-    alert('Payment completed successfully!');
+    if(useBluetooth){
+        printBluetoothReceipt(transaction);
+    }else{
+        printReceipt(transaction);
+    }
 }
-    const useBluetooth = confirm(
-    'Print receipt using Bluetooth printer?\n\nOK = Bluetooth\nCancel = PDF / Android Print'
-);
-
-if(useBluetooth){
-    printBluetoothReceipt(transaction);
-}else{
-    printReceipt(transaction);
-}
-}
-
+  
 function generateSalesReport(period){
     const now = new Date();
 
