@@ -2079,8 +2079,21 @@ function changeQuantity(index, amount){
 }
 
 
+
 function removeCartItem(index){
-    cart.splice(index,1);
+
+    if(
+        !Array.isArray(cart) ||
+        !Number.isInteger(index) ||
+        index < 0 ||
+        index >= cart.length
+    ){
+        alert('Cart item not found.');
+        return;
+    }
+
+    cart.splice(index, 1);
+
     renderCart();
 }
 
