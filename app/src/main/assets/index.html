@@ -4433,260 +4433,316 @@ function restoreData(){
     AndroidRestore.openRestorePicker();
 }
 
+
 function handleRestoreJson(jsonText){
-    try{
+    const storageKeys = [
+        'ownerPin',
+        'cashierPin',
+        'restaurantProducts',
+        'restaurantCategories',
+        'restaurantTransactions',
+        'restaurantHeldOrders',
+        'restaurantSettings',
+        'restaurantPrinterSettings',
+        'restaurantPrinterAddress',
+        'restaurantCaptainPrinterAddress',
+        'lastBillNo'
+    ];
+
+    const oldStorage = {};
+    const oldState = {
+        products,
+        categories,
+        transactions,
+        heldOrders,
+        selectedCategory
+    };
+
+    try {
+        if(typeof jsonText !== 'string' || !jsonText.trim()){
+            throw new Error('Backup file is empty.');
+        }
+
         const backup = JSON.parse(jsonText);
 
-        if(!Array.isArray(backup.products) ||
-           !Array.isArray(backup.categories) ||
-           !Array.isArray(backup.transactions) ||
-           !Array.isArray(backup.heldOrders) ||
-           !backup.settings ||
-           typeof backup.settings !== 'object' ||
-           Array.isArray(backup.settings)){
-           throw new Error('Invalid backup');
+        if(!backup || typeof backup !== 'object' || Array.isArray(backup)){
+            throw new Error('Invalid backup file.');
         }
-        // Validate product data
-if(backup.products.some(product =>
-    !product ||
-    typeof product !== 'object' ||
-    Array.isArray(product) ||
-    typeof product.name !== 'string' ||
-    !product.name.trim() ||
-    !Number.isFinite(Number(product.price)) ||
-    Number(product.price) <= 0
-)){
-    throw new Error('Invalid product data in backup');
-}
 
-// Validate category data
-if(backup.categories.some(category =>
-    typeof category !== 'string' ||
-    !category.trim()
-)){
-    throw new Error('Invalid category data in backup');
-}
+        if(
+            !Array.isArray(backup.products) ||
+            !Array.isArray(backup.categories) ||
+            !Array.isArray(backup.transactions) ||
+            !Array.isArray(backup.heldOrders) ||
+            !backup.settings ||
+            typeof backup.settings !== 'object' ||
+            Array.isArray(backup.settings)
+        ){
+            throw new Error('Backup data is incomplete.');
+        }
+
+        // Validate products
+        if(backup.products.some(product =>
+            !product ||
+            typeof product !== 'object' ||
+            Array.isArray(product) ||
+            typeof product.name !== 'string' ||
+            !product.name.trim() ||
+            !Number.isFinite(Number(product.price)) ||
+            Number(product.price) <= 0
+        )){
+            throw new Error('Invalid product data in backup.');
+        }
+
+        // Validate categories
+        if(backup.categories.some(category =>
+            typeof category !== 'string' ||
+            !category.trim()
+        )){
+            throw new Error('Invalid category data in backup.');
+        }
+
         // Validate tax and service settings
-const backupTax = Number(backup.settings.tax ?? 0);
-const backupService = Number(backup.settings.service ?? 0);
+        const backupTax = Number(backup.settings.tax ?? 0);
+        const backupService = Number(backup.settings.service ?? 0);
 
-if(
-    !Number.isFinite(backupTax) ||
-    backupTax < 0 ||
-    backupTax > 100 ||
-    !Number.isFinite(backupService) ||
-    backupService < 0 ||
-    backupService > 100
-){
-    throw new Error('Invalid tax or service settings in backup');
-}
+        if(
+            !Number.isFinite(backupTax) ||
+            backupTax < 0 ||
+            backupTax > 100 ||
+            !Number.isFinite(backupService) ||
+            backupService < 0 ||
+            backupService > 100
+        ){
+            throw new Error('Invalid tax or service settings in backup.');
+        }
+
         // Validate printer settings
-if(backup.printerSettings !== undefined){
+        if(backup.printerSettings !== undefined){
+            const printer = backup.printerSettings;
 
-    const printer = backup.printerSettings;
+            if(
+                !printer ||
+                typeof printer !== 'object' ||
+                Array.isArray(printer) ||
+                (
+                    printer.width !== undefined &&
+                    !['58', '80', '58mm', '80mm'].includes(String(printer.width))
+                ) ||
+                (
+                    printer.connection !== undefined &&
+                    typeof printer.connection !== 'string'
+                ) ||
+                (
+                    printer.name !== undefined &&
+                    typeof printer.name !== 'string'
+                )
+            ){
+                throw new Error('Invalid printer settings in backup.');
+            }
+        }
 
-    if(
-        !printer ||
-        typeof printer !== 'object' ||
-        Array.isArray(printer) ||
-        (
-            printer.width !== undefined &&
-            !['58', '80', '58mm', '80mm'].includes(String(printer.width))
-        ) ||
-        (
-            printer.connection !== undefined &&
-            typeof printer.connection !== 'string'
-        ) ||
-        (
-            printer.name !== undefined &&
-            typeof printer.name !== 'string'
-        )
-    ){
-        throw new Error('Invalid printer settings in backup');
-    }
-}
+        // Validate printer addresses
+        if(
+            backup.receiptPrinterAddress !== undefined &&
+            typeof backup.receiptPrinterAddress !== 'string'
+        ){
+            throw new Error('Invalid receipt printer address.');
+        }
 
-// Validate printer addresses
-if(
-    backup.receiptPrinterAddress !== undefined &&
-    typeof backup.receiptPrinterAddress !== 'string'
-){
-    throw new Error('Invalid receipt printer address');
-}
+        if(
+            backup.captainPrinterAddress !== undefined &&
+            typeof backup.captainPrinterAddress !== 'string'
+        ){
+            throw new Error('Invalid Captain Order printer address.');
+        }
 
-if(
-    backup.captainPrinterAddress !== undefined &&
-    typeof backup.captainPrinterAddress !== 'string'
-){
-    throw new Error('Invalid Captain Order printer address');
-}
-        // Validate transaction data
-if(backup.transactions.some(transaction =>
-    !transaction ||
-    typeof transaction !== 'object' ||
-    Array.isArray(transaction) ||
-    !Array.isArray(transaction.items) ||
-    !Number.isFinite(Number(transaction.total)) ||
-    Number(transaction.total) < 0 ||
-    transaction.items.some(item =>
-        !item ||
-        typeof item.name !== 'string' ||
-        !Number.isFinite(Number(item.price)) ||
-        Number(item.price) <= 0 ||
-        !Number.isFinite(Number(item.quantity)) ||
-        Number(item.quantity) <= 0
-    )
-)){
-    throw new Error('Invalid transaction data in backup');
-}
+        // Validate transactions
+        if(backup.transactions.some(transaction =>
+            !transaction ||
+            typeof transaction !== 'object' ||
+            Array.isArray(transaction) ||
+            !Array.isArray(transaction.items) ||
+            !Number.isFinite(Number(transaction.total)) ||
+            Number(transaction.total) < 0 ||
+            transaction.items.some(item =>
+                !item ||
+                typeof item !== 'object' ||
+                Array.isArray(item) ||
+                typeof item.name !== 'string' ||
+                !item.name.trim() ||
+                !Number.isFinite(Number(item.price)) ||
+                Number(item.price) <= 0 ||
+                !Number.isFinite(Number(item.quantity)) ||
+                Number(item.quantity) <= 0
+            )
+        )){
+            throw new Error('Invalid transaction data in backup.');
+        }
 
-// Validate Held Orders
-if(backup.heldOrders.some(order =>
-    !order ||
-    typeof order !== 'object' ||
-    Array.isArray(order) ||
-    !Array.isArray(order.items) ||
-    order.items.some(item =>
-        !item ||
-        !Number.isInteger(Number(item.productIndex)) ||
-        Number(item.productIndex) < 0 ||
-        Number(item.productIndex) >= backup.products.length ||
-        !Number.isFinite(Number(item.quantity)) ||
-        Number(item.quantity) <= 0
-    )
-)){
-    throw new Error('Invalid Held Order data in backup');
-}
+        // Validate Held Orders
+        if(backup.heldOrders.some(order =>
+            !order ||
+            typeof order !== 'object' ||
+            Array.isArray(order) ||
+            !Array.isArray(order.items) ||
+            order.items.some(item =>
+                !item ||
+                typeof item !== 'object' ||
+                !Number.isInteger(Number(item.productIndex)) ||
+                Number(item.productIndex) < 0 ||
+                Number(item.productIndex) >= backup.products.length ||
+                !Number.isFinite(Number(item.quantity)) ||
+                Number(item.quantity) <= 0
+            )
+        )){
+            throw new Error('Invalid Held Order data in backup.');
+        }
 
-        // Validate restored PINs when available
+        // Validate PINs
         if(
             backup.ownerPin !== undefined &&
             !/^\d{4,6}$/.test(String(backup.ownerPin))
         ){
-            throw new Error('Invalid Owner PIN in backup');
+            throw new Error('Invalid Owner PIN in backup.');
         }
 
         if(
             backup.cashierPin !== undefined &&
             !/^\d{4,6}$/.test(String(backup.cashierPin))
         ){
-            throw new Error('Invalid Cashier PIN in backup');
+            throw new Error('Invalid Cashier PIN in backup.');
         }
 
-        // Restore PINs from backup
+        // Validate last Bill number
+        if(
+            backup.lastBillNo !== undefined &&
+            (
+                !Number.isFinite(Number(backup.lastBillNo)) ||
+                Number(backup.lastBillNo) < 0
+            )
+        ){
+            throw new Error('Invalid last Bill number in backup.');
+        }
+
+        // Find highest Bill number without resetting the sequence
+        const highestTransactionBill = backup.transactions.reduce(
+            (highest, transaction) => Math.max(
+                highest,
+                getBillNumberValue(transaction.billNo)
+            ),
+            0
+        );
+
+        const highestHeldOrderBill = backup.heldOrders.reduce(
+            (highest, order) => Math.max(
+                highest,
+                getBillNumberValue(order.billNo || order.orderNo)
+            ),
+            0
+        );
+
+        const restoredLastBillNo = Math.max(
+            Number(backup.lastBillNo) || 0,
+            highestTransactionBill,
+            highestHeldOrderBill
+        );
+
+        // Prepare all storage changes before applying them
+        const updates = {
+            restaurantProducts: JSON.stringify(backup.products),
+            restaurantCategories: JSON.stringify(backup.categories),
+            restaurantTransactions: JSON.stringify(backup.transactions),
+            restaurantHeldOrders: JSON.stringify(backup.heldOrders),
+            restaurantSettings: JSON.stringify(backup.settings),
+            lastBillNo: String(restoredLastBillNo)
+        };
+
         if(backup.ownerPin !== undefined){
-            localStorage.setItem('ownerPin', String(backup.ownerPin));
+            updates.ownerPin = String(backup.ownerPin);
         }
 
         if(backup.cashierPin !== undefined){
-            localStorage.setItem('cashierPin', String(backup.cashierPin));
+            updates.cashierPin = String(backup.cashierPin);
         }
 
-        products = backup.products;
-        categories = backup.categories;
-        transactions = backup.transactions;
-        heldOrders = backup.heldOrders;
+        if(backup.printerSettings !== undefined){
+            updates.restaurantPrinterSettings =
+                JSON.stringify(backup.printerSettings);
+        }
 
-        // Cari nomor Bill tertinggi dari transaksi
-const highestTransactionBill = Math.max(
-    0,
-    ...transactions.map(transaction =>
-        getBillNumberValue(transaction.billNo)
-    )
-);
+        if(backup.receiptPrinterAddress !== undefined){
+            updates.restaurantPrinterAddress =
+                backup.receiptPrinterAddress;
+        }
 
-// Cari nomor Bill tertinggi dari Held Orders
-const highestHeldOrderBill = Math.max(
-    0,
-    ...heldOrders.map(order =>
-        getBillNumberValue(order.billNo || order.orderNo)
-    )
-);
+        if(backup.captainPrinterAddress !== undefined){
+            updates.restaurantCaptainPrinterAddress =
+                backup.captainPrinterAddress;
+        }
 
-// Pulihkan nomor Bill tertinggi dari seluruh data
-const restoredLastBillNo = Math.max(
-    Number(backup.lastBillNo) || 0,
-    highestTransactionBill,
-    highestHeldOrderBill
-);
+        // Keep a copy of the current data for rollback
+        storageKeys.forEach(key => {
+            oldStorage[key] = localStorage.getItem(key);
+        });
 
-        // Simpan seluruh data
-        localStorage.setItem(
-            'restaurantProducts',
-            JSON.stringify(products)
-        );
+        // Save restored data
+        try {
+            Object.entries(updates).forEach(([key, value]) => {
+                localStorage.setItem(key, value);
+            });
 
-        localStorage.setItem(
-            'restaurantCategories',
-            JSON.stringify(categories)
-        );
+            // Update application memory only after storage succeeds
+            products = backup.products;
+            categories = backup.categories;
+            transactions = backup.transactions;
+            heldOrders = backup.heldOrders;
+            selectedCategory = 'All';
 
-        localStorage.setItem(
-            'restaurantTransactions',
-            JSON.stringify(transactions)
-        );
+            // Refresh application screens
+            renderCategories();
+            renderProducts();
+            renderHeldOrders();
+            loadSettings();
+            updateDashboard();
 
-        localStorage.setItem(
-            'restaurantHeldOrders',
-            JSON.stringify(heldOrders)
-        );
+        } catch(restoreError) {
+            // Restore previous local storage values
+            storageKeys.forEach(key => {
+                try {
+                    if(oldStorage[key] === null){
+                        localStorage.removeItem(key);
+                    } else {
+                        localStorage.setItem(key, oldStorage[key]);
+                    }
+                } catch(rollbackError) {
+                    console.error(
+                        'Storage rollback error for ' + key,
+                        rollbackError
+                    );
+                }
+            });
 
-        localStorage.setItem(
-            'restaurantSettings',
-            JSON.stringify(backup.settings)
-        );
-       // Restore printer settings
-if(backup.printerSettings !== undefined){
+            // Restore previous application memory
+            products = oldState.products;
+            categories = oldState.categories;
+            transactions = oldState.transactions;
+            heldOrders = oldState.heldOrders;
+            selectedCategory = oldState.selectedCategory;
 
-    localStorage.setItem(
-        'restaurantPrinterSettings',
-        JSON.stringify(backup.printerSettings)
-    );
-
-}
-
-// Restore Receipt Printer address
-if(backup.receiptPrinterAddress !== undefined){
-
-    localStorage.setItem(
-        'restaurantPrinterAddress',
-        backup.receiptPrinterAddress
-    );
-
-}
-
-// Restore Captain Order Printer address
-if(backup.captainPrinterAddress !== undefined){
-
-    localStorage.setItem(
-        'restaurantCaptainPrinterAddress',
-        backup.captainPrinterAddress
-    );
-
-} 
-
-        // Pulihkan nomor Bill terakhir
-        localStorage.setItem(
-            'lastBillNo',
-            String(restoredLastBillNo)
-        );
-
-        selectedCategory = 'All';
-
-        renderCategories();
-        renderProducts();
-        renderHeldOrders();
-        loadSettings();
-        updateDashboard();
+            throw restoreError;
+        }
 
         alert(
             'Backup restored successfully!\n' +
             'Last Bill No: ' +
-            String(restoredLastBillNo).padStart(4,'0')
+            String(restoredLastBillNo).padStart(4, '0')
         );
 
-    }catch(error){
-        alert('Restore error: ' + error.message);
+    } catch(error) {
+        console.error('Restore error:', error);
+        alert('Restore failed. Previous data was preserved where possible.\n' +
+              (error.message || 'Unknown error'));
     }
 }
 
