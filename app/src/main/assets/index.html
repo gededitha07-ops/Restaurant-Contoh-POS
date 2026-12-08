@@ -4715,9 +4715,8 @@ function savePrinterSettings(){
     }
 }
 
-function loadPrinterSettings(){
 
-    let settings = {};
+function loadPrinterSettings(){
 
     try{
 
@@ -4730,29 +4729,51 @@ function loadPrinterSettings(){
             typeof savedSettings !== 'object' ||
             Array.isArray(savedSettings)
         ){
-            throw new Error('Invalid printer settings data');
+            throw new Error('Invalid printer settings data.');
         }
 
-        settings = savedSettings;
+        const widthElement =
+            document.getElementById('printerWidth');
+
+        const connectionElement =
+            document.getElementById('printerConnection');
+
+        const nameElement =
+            document.getElementById('printerName');
+
+        if(widthElement){
+
+            if(
+                savedSettings.width === '58' ||
+                savedSettings.width === '80'
+            ){
+                widthElement.value = savedSettings.width;
+            }
+        }
+
+        if(connectionElement){
+
+            if(savedSettings.connection === 'Bluetooth'){
+                connectionElement.value = 'Bluetooth';
+            }
+        }
+
+        if(nameElement){
+
+            if(
+                typeof savedSettings.name === 'string' &&
+                savedSettings.name.length <= 100
+            ){
+                nameElement.value = savedSettings.name;
+            }
+        }
 
     }catch(error){
 
-        console.error('Printer settings error:', error);
-        return;
-    }
-
-    if(settings.width){
-        document.getElementById('printerWidth').value = settings.width;
-    }
-
-    if(settings.connection){
-        document.getElementById('printerConnection').value = settings.connection;
-    }
-
-    if(settings.name){
-        document.getElementById('printerName').value = settings.name;
+        console.error('Load printer settings error:', error);
     }
 }
+
 
 function connectPrinter(){
 
