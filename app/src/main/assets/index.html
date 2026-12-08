@@ -4653,19 +4653,66 @@ function applyRoleAccess(){
     });
 }
 
+
 function savePrinterSettings(){
-    const settings = {
-        width: document.getElementById('printerWidth').value,
-        connection: document.getElementById('printerConnection').value,
-        name: document.getElementById('printerName').value.trim()
-    };
 
-    localStorage.setItem(
-        'restaurantPrinterSettings',
-        JSON.stringify(settings)
-    );
+    try{
 
-    alert('Printer settings saved successfully!');
+        const widthElement =
+            document.getElementById('printerWidth');
+
+        const connectionElement =
+            document.getElementById('printerConnection');
+
+        const nameElement =
+            document.getElementById('printerName');
+
+        if(
+            !widthElement ||
+            !connectionElement ||
+            !nameElement
+        ){
+            throw new Error('Printer settings elements are missing.');
+        }
+
+        const width = widthElement.value;
+        const connection = connectionElement.value;
+        const name = nameElement.value.trim();
+
+        if(width !== '58' && width !== '80'){
+            alert('Invalid printer paper width.');
+            return;
+        }
+
+        if(connection !== 'Bluetooth'){
+            alert('Invalid printer connection type.');
+            return;
+        }
+
+        if(name.length > 100){
+            alert('Printer name is too long.');
+            return;
+        }
+
+        const settings = {
+            width: width,
+            connection: connection,
+            name: name
+        };
+
+        localStorage.setItem(
+            'restaurantPrinterSettings',
+            JSON.stringify(settings)
+        );
+
+        alert('Printer settings saved successfully!');
+
+    }catch(error){
+
+        console.error('Save printer settings error:', error);
+
+        alert('Unable to save printer settings. Please check available device storage.');
+    }
 }
 
 function loadPrinterSettings(){
