@@ -1101,32 +1101,32 @@ protected void onDestroy() {
     // BACK BUTTON
     // =====================================
 
-    @Override
-    public void onBackPressed() {
+@Override
+public void onBackPressed() {
 
-        // Close report window if it is open
+    // Tutup jendela laporan jika masih terbuka
+    if (printWebView != null) {
 
-        if (printWebView != null) {
+        printWebView.stopLoading();
 
+        if (webViewContainer != null) {
             webViewContainer.removeView(printWebView);
-
-            printWebView.destroy();
-
-            printWebView = null;
-
-            return;
         }
 
+        printWebView.destroy();
+        printWebView = null;
 
-        // Go back if main WebView has history
-
-        if (webView != null && webView.canGoBack()) {
-
-            webView.goBack();
-
-            return;
-        }
-
-        // Do not close application automatically
+        return;
     }
+
+    // Kembali ke halaman sebelumnya
+    if (webView != null && webView.canGoBack()) {
+        webView.goBack();
+        return;
+    }
+
+    // Tetap di aplikasi jika tidak ada halaman sebelumnya
 }
+    
+}
+
