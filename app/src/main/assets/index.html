@@ -4811,7 +4811,6 @@ function connectPrinter(){
     }
 }
 
-
 function connectCaptainPrinter(){
 
     if(!window.AndroidPrinter){
@@ -4819,100 +4818,103 @@ function connectCaptainPrinter(){
         return;
     }
 
-    const result = window.AndroidPrinter.getPairedPrinters();
+    try{
 
-if(typeof result !== 'string'){
-    alert('Invalid response from Android Bluetooth service.');
-    return;
-}
+        const result =
+            window.AndroidPrinter.getPairedPrinters();
 
-if(result.startsWith('ERROR:')){
-        alert(result);
-        return;
-    }
+        if(typeof result !== 'string'){
+            throw new Error('Invalid Android Bluetooth response.');
+        }
 
-    let printers = [];
+        if(result.startsWith('ERROR:')){
+            alert(result);
+            return;
+        }
 
-try{
+        const printers = JSON.parse(result);
 
-    printers = JSON.parse(result);
+        if(
+            !Array.isArray(printers) ||
+            printers.some(printer =>
+                !printer ||
+                typeof printer.name !== 'string' ||
+                !printer.name.trim() ||
+                typeof printer.address !== 'string' ||
+                !printer.address.trim()
+            )
+        ){
+            throw new Error('Invalid printer data.');
+        }
 
-    if(
-    !Array.isArray(printers) ||
-    printers.some(printer =>
-        !printer ||
-        typeof printer.name !== 'string' ||
-        !printer.name.trim() ||
-        typeof printer.address !== 'string' ||
-        !printer.address.trim()
-    )
-){
-    throw new Error('Invalid printer data');
-}
+        if(printers.length === 0){
+            alert('No paired Bluetooth printer found.');
+            return;
+        }
 
-}catch(error){
+        const choices = printers.map((printer,index)=>
+            (index+1)+'. '+printer.name+' ('+printer.address+')'
+        ).join('\n');
 
-    console.error('Captain printer list error:', error);
-
-    alert('Unable to read the Captain Order printer list. Please try again.');
-
-    return;
-}
-
-    if(printers.length === 0){
-        alert('No paired Bluetooth printer found.');
-        return;
-    }
-
-    const choices = printers.map((printer,index)=>
-        (index+1)+'. '+printer.name+' ('+printer.address+')'
-    ).join('\n');
-
-    const selected = prompt(
-        'Select Captain Order Printer:\n\n'+choices+
-        '\n\nEnter printer number:'
-    );
-
-    if(selected === null) return;
-
-    const index = Number(selected)-1;
-
-    if(!Number.isInteger(index) ||
-       index < 0 ||
-       index >= printers.length){
-
-        alert('Invalid printer selection.');
-        return;
-    }
-
-    const printer = printers[index];
-
-    const connection =
-        window.AndroidPrinter.connectCaptain(printer.address);
-
-    if(connection === 'CONNECTED'){
-
-        document.getElementById('captainPrinterName').value =
-            printer.name;
-
-        document.getElementById('captainPrinterStatus').textContent =
-            'Status: Connected - '+printer.name;
-
-        localStorage.setItem(
-            'restaurantCaptainPrinterAddress',
-            printer.address
+        const selected = prompt(
+            'Select Captain Order Printer:\n\n'+
+            choices+
+            '\n\nEnter printer number:'
         );
 
-        alert('Captain Order printer connected successfully!');
+        if(selected === null) return;
 
-    }else{
+        const index = Number(selected)-1;
 
-        document.getElementById('captainPrinterStatus').textContent =
-            'Status: Not Connected';
+        if(
+            !Number.isInteger(index) ||
+            index < 0 ||
+            index >= printers.length
+        ){
+            alert('Invalid printer selection.');
+            return;
+        }
 
-        alert(connection);
+        const printer = printers[index];
+
+        const connection =
+            window.AndroidPrinter.connectCaptain(printer.address);
+
+        if(connection === 'CONNECTED'){
+
+            document.getElementById('captainPrinterName').value =
+                printer.name;
+
+            document.getElementById('captainPrinterStatus').textContent =
+                'Status: Connected - '+printer.name;
+
+            localStorage.setItem(
+                'restaurantCaptainPrinterAddress',
+                printer.address
+            );
+
+            alert('Captain Order printer connected successfully!');
+
+        }else{
+
+            document.getElementById('captainPrinterStatus').textContent =
+                'Status: Not Connected';
+
+            alert(
+                typeof connection === 'string'
+                    ? connection
+                    : 'Invalid printer connection response.'
+            );
+        }
+
+    }catch(error){
+
+        console.error('Connect Captain printer error:', error);
+
+        alert('Unable to connect Captain Order printer. Please check Bluetooth and try again.');
     }
 }
+
 
 function autoConnectPrinters(){
 
