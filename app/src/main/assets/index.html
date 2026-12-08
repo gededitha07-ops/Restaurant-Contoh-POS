@@ -4941,21 +4941,17 @@ function backupData(){
             throw new Error('Held Order data is invalid.');
         }
 
-        // Read and validate restaurant settings
-        let savedSettings;
-        let savedPrinterSettings;
+        
+// Read and validate restaurant settings
+let savedSettings;
 
-        try {
-            savedSettings = JSON.parse(
-                localStorage.getItem('restaurantSettings') || '{}'
-            );
-
-            savedPrinterSettings = JSON.parse(
-                localStorage.getItem('restaurantPrinterSettings') || '{}'
-            );
-        } catch(error) {
-            throw new Error('Settings data cannot be read.');
-        }
+try {
+    savedSettings = JSON.parse(
+        localStorage.getItem('restaurantSettings') || '{}'
+    );
+} catch(error) {
+    throw new Error('Settings data cannot be read.');
+}
 
         if(
             !savedSettings ||
@@ -4965,14 +4961,7 @@ function backupData(){
             throw new Error('Restaurant settings are invalid.');
         }
 
-        if(
-            !savedPrinterSettings ||
-            typeof savedPrinterSettings !== 'object' ||
-            Array.isArray(savedPrinterSettings)
-        ){
-            throw new Error('Printer settings are invalid.');
-        }
-
+       
         // Validate PINs only when they are stored
         const ownerPin = localStorage.getItem('ownerPin');
         const cashierPin = localStorage.getItem('cashierPin');
@@ -4984,21 +4973,6 @@ function backupData(){
             throw new Error('Stored PIN data is invalid. Please check PIN settings.');
         }
 
-        // Validate printer addresses
-        const receiptPrinterAddress =
-            localStorage.getItem('restaurantPrinterAddress');
-
-        const captainPrinterAddress =
-            localStorage.getItem('restaurantCaptainPrinterAddress');
-
-        if(
-            (receiptPrinterAddress !== null &&
-             typeof receiptPrinterAddress !== 'string') ||
-            (captainPrinterAddress !== null &&
-             typeof captainPrinterAddress !== 'string')
-        ){
-            throw new Error('Printer address data is invalid.');
-        }
 
         // Preserve the highest Bill number
         const highestBillNo = Number(getHighestBillNo());
@@ -5008,17 +4982,15 @@ function backupData(){
         }
 
         // Prepare backup
-        const backup = {
-            products: products,
-            categories: categories,
-            transactions: transactions,
-            heldOrders: heldOrders,
-            settings: savedSettings,
-            printerSettings: savedPrinterSettings,
-            lastBillNo: highestBillNo,
-            backupDate: new Date().toISOString()
-        };
-
+const backup = {
+    products: products,
+    categories: categories,
+    transactions: transactions,
+    heldOrders: heldOrders,
+    settings: savedSettings,
+    lastBillNo: highestBillNo,
+    backupDate: new Date().toISOString()
+};
         // Include PINs only when they actually exist
         if(ownerPin !== null){
             backup.ownerPin = ownerPin;
@@ -5026,14 +4998,6 @@ function backupData(){
 
         if(cashierPin !== null){
             backup.cashierPin = cashierPin;
-        }
-
-        if(receiptPrinterAddress !== null){
-            backup.receiptPrinterAddress = receiptPrinterAddress;
-        }
-
-        if(captainPrinterAddress !== null){
-            backup.captainPrinterAddress = captainPrinterAddress;
         }
 
         const data = JSON.stringify(backup, null, 2);
@@ -5079,6 +5043,7 @@ try {
         'Browser backup failed: ' + error.message
     );
 }
+    }
 
 
 function restoreData(){
@@ -5232,46 +5197,6 @@ function handleRestoreJson(jsonText){
             throw new Error('Invalid tax or service settings in backup.');
         }
 
-        // Validate printer settings
-        if(backup.printerSettings !== undefined){
-            const printer = backup.printerSettings;
-
-            if(
-                !printer ||
-                typeof printer !== 'object' ||
-                Array.isArray(printer) ||
-                (
-                    printer.width !== undefined &&
-                    !['58', '80', '58mm', '80mm'].includes(String(printer.width))
-                ) ||
-                (
-                    printer.connection !== undefined &&
-                    typeof printer.connection !== 'string'
-                ) ||
-                (
-                    printer.name !== undefined &&
-                    typeof printer.name !== 'string'
-                )
-            ){
-                throw new Error('Invalid printer settings in backup.');
-            }
-        }
-
-        // Validate printer addresses
-        if(
-            backup.receiptPrinterAddress !== undefined &&
-            typeof backup.receiptPrinterAddress !== 'string'
-        ){
-            throw new Error('Invalid receipt printer address.');
-        }
-
-        if(
-            backup.captainPrinterAddress !== undefined &&
-            typeof backup.captainPrinterAddress !== 'string'
-        ){
-            throw new Error('Invalid Captain Order printer address.');
-        }
-
         // Validate transactions
         if(backup.transactions.some(transaction =>
             !transaction ||
@@ -5379,21 +5304,6 @@ function handleRestoreJson(jsonText){
 
         if(backup.cashierPin !== undefined){
             updates.cashierPin = String(backup.cashierPin);
-        }
-
-        if(backup.printerSettings !== undefined){
-            updates.restaurantPrinterSettings =
-                JSON.stringify(backup.printerSettings);
-        }
-
-        if(backup.receiptPrinterAddress !== undefined){
-            updates.restaurantPrinterAddress =
-                backup.receiptPrinterAddress;
-        }
-
-        if(backup.captainPrinterAddress !== undefined){
-            updates.restaurantCaptainPrinterAddress =
-                backup.captainPrinterAddress;
         }
 
         // Keep a copy of the current data for rollback
