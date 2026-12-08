@@ -4714,88 +4714,103 @@ function connectPrinter(){
         return;
     }
 
-    const result = window.AndroidPrinter.getPairedPrinters();
+    try{
 
-if(typeof result !== 'string'){
-    alert('Invalid response from Android Bluetooth service.');
-    return;
+        const result =
+            window.AndroidPrinter.getPairedPrinters();
+
+        if(typeof result !== 'string'){
+            throw new Error('Invalid Android Bluetooth response.');
+        }
+
+        if(result.startsWith('ERROR:')){
+            alert(result);
+            return;
+        }
+
+        const printers = JSON.parse(result);
+
+        if(
+            !Array.isArray(printers) ||
+            printers.some(printer =>
+                !printer ||
+                typeof printer.name !== 'string' ||
+                !printer.name.trim() ||
+                typeof printer.address !== 'string' ||
+                !printer.address.trim()
+            )
+        ){
+            throw new Error('Invalid printer data.');
+        }
+
+        if(printers.length === 0){
+            alert('No paired Bluetooth printer found. Please pair your printer in Android Settings first.');
+            return;
+        }
+
+        const choices = printers.map((printer,index)=>
+            (index+1)+'. '+printer.name+' ('+printer.address+')'
+        ).join('\n');
+
+        const selected = prompt(
+            'Select Bluetooth Printer:\n\n'+
+            choices+
+            '\n\nEnter printer number:'
+        );
+
+        if(selected === null) return;
+
+        const index = Number(selected)-1;
+
+        if(
+            !Number.isInteger(index) ||
+            index < 0 ||
+            index >= printers.length
+        ){
+            alert('Invalid printer selection.');
+            return;
+        }
+
+        const printer = printers[index];
+
+        const connection =
+            window.AndroidPrinter.connect(printer.address);
+
+        if(connection === 'CONNECTED'){
+
+            document.getElementById('printerName').value =
+                printer.name;
+
+            document.getElementById('printerStatus').textContent =
+                'Status: Connected - '+printer.name;
+
+            localStorage.setItem(
+                'restaurantPrinterAddress',
+                printer.address
+            );
+
+            alert('Printer connected successfully!');
+
+        }else{
+
+            document.getElementById('printerStatus').textContent =
+                'Status: Not Connected';
+
+            alert(
+                typeof connection === 'string'
+                    ? connection
+                    : 'Invalid printer connection response.'
+            );
+        }
+
+    }catch(error){
+
+        console.error('Connect receipt printer error:', error);
+
+        alert('Unable to connect receipt printer. Please check Bluetooth and try again.');
+    }
 }
 
-if(result.startsWith('ERROR:')){
-        alert(result);
-        return;
-    }
-
-    let printers = [];
-
-try{
-
-    printers = JSON.parse(result);
-
-    if(
-    !Array.isArray(printers) ||
-    printers.some(printer =>
-        !printer ||
-        typeof printer.name !== 'string' ||
-        !printer.name.trim() ||
-        typeof printer.address !== 'string' ||
-        !printer.address.trim()
-    )
-){
-    throw new Error('Invalid printer data');
-}
-
-}catch(error){
-
-    console.error('Bluetooth printer list error:', error);
-
-    alert('Unable to read the Bluetooth printer list. Please try again.');
-
-    return;
-}
-
-    if(printers.length === 0){
-        alert('No paired Bluetooth printer found. Please pair your printer in Android Settings first.');
-        return;
-    }
-
-    const choices = printers.map((printer,index)=>
-        (index+1)+'. '+printer.name+' ('+printer.address+')'
-    ).join('\n');
-
-    const selected = prompt(
-        'Select Bluetooth Printer:\n\n'+choices+'\n\nEnter printer number:'
-    );
-
-    if(selected === null) return;
-
-    const index = Number(selected)-1;
-
-    if(!Number.isInteger(index) || index < 0 || index >= printers.length){
-        alert('Invalid printer selection.');
-        return;
-    }
-
-    const printer = printers[index];
-    document.getElementById('printerName').value = printer.name;
-
-    const connection = window.AndroidPrinter.connect(printer.address);
-
-    if(connection === 'CONNECTED'){
-        document.getElementById('printerStatus').textContent =
-            'Status: Connected - '+printer.name;
-
-        localStorage.setItem('restaurantPrinterAddress',printer.address);
-
-        alert('Printer connected successfully!');
-    }else{
-        document.getElementById('printerStatus').textContent =
-            'Status: Not Connected';
-
-        alert(connection);
-    }
-}
-    
 
 function connectCaptainPrinter(){
 
