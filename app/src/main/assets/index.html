@@ -1899,12 +1899,22 @@ function renderProducts(){
     }
 }
 
+
 function addToCart(index){
+
+    if(
+        !Number.isInteger(index) ||
+        index < 0 ||
+        index >= products.length
+    ){
+        alert('Product not found.');
+        return;
+    }
 
     const product = products[index];
 
-    if(!product){
-        alert('Product not found.');
+    if(!product || typeof product !== 'object'){
+        alert('Product data is invalid.');
         return;
     }
 
@@ -1912,17 +1922,28 @@ function addToCart(index){
         item => item.productIndex === index
     );
 
-    const requestedQuantity = existing
-        ? Number(existing.quantity) + 1
-        : 1;
+    const currentQuantity = existing
+        ? Number(existing.quantity)
+        : 0;
+
+    if(
+        !Number.isInteger(currentQuantity) ||
+        currentQuantity < 0
+    ){
+        alert('Invalid product quantity in order.');
+        return;
+    }
+
+    const requestedQuantity = currentQuantity + 1;
 
     if(product.stockMode === 'with'){
 
         const availableStock = Number(product.stockQuantity);
 
         if(
-            !Number.isFinite(availableStock) ||
-            availableStock < requestedQuantity
+            !Number.isInteger(availableStock) ||
+            availableStock < 0 ||
+            requestedQuantity > availableStock
         ){
             alert('Insufficient or invalid stock for ' + product.name);
             return;
@@ -1930,16 +1951,17 @@ function addToCart(index){
     }
 
     if(existing){
-        existing.quantity++;
+        existing.quantity = requestedQuantity;
     }else{
         cart.push({
-            productIndex:index,
-            quantity:1
+            productIndex: index,
+            quantity: 1
         });
     }
 
     renderCart();
 }
+
 
 function renderCart(){
     const cartBox=document.getElementById('orderCart');
@@ -1994,7 +2016,17 @@ function renderCart(){
 }
 
 
-function changeQuantity(index,amount){
+function changeQuantity(index, amount){
+
+    if(
+        !Number.isInteger(index) ||
+        index < 0 ||
+        index >= cart.length ||
+        !Number.isInteger(amount) ||
+        amount === 0
+    ){
+        return;
+    }
 
     const item = cart[index];
 
@@ -2009,10 +2041,20 @@ function changeQuantity(index,amount){
         return;
     }
 
-    const newQuantity = Number(item.quantity) + Number(amount);
+    const currentQuantity = Number(item.quantity);
+
+    if(
+        !Number.isInteger(currentQuantity) ||
+        currentQuantity <= 0
+    ){
+        alert('Invalid product quantity.');
+        return;
+    }
+
+    const newQuantity = currentQuantity + amount;
 
     if(newQuantity <= 0){
-        cart.splice(index,1);
+        cart.splice(index, 1);
         renderCart();
         return;
     }
@@ -2022,7 +2064,8 @@ function changeQuantity(index,amount){
         const availableStock = Number(product.stockQuantity);
 
         if(
-            !Number.isFinite(availableStock) ||
+            !Number.isInteger(availableStock) ||
+            availableStock < 0 ||
             newQuantity > availableStock
         ){
             alert('Insufficient stock for ' + product.name);
@@ -2034,6 +2077,8 @@ function changeQuantity(index,amount){
 
     renderCart();
 }
+
+
 function removeCartItem(index){
     cart.splice(index,1);
     renderCart();
