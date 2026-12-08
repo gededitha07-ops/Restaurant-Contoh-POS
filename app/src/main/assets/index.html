@@ -5303,11 +5303,27 @@ function editProduct(index){
 
 function deleteProduct(index){
 
+    if(
+        !Array.isArray(products) ||
+        !Number.isInteger(index) ||
+        index < 0 ||
+        index >= products.length
+    ){
+        alert('Selected product was not found.');
+        return;
+    }
+
+    if(!Array.isArray(cart) || !Array.isArray(heldOrders)){
+        alert('Order data is invalid. Please refresh the application.');
+        return;
+    }
+
     const isUsedInCart = cart.some(
         item => item.productIndex === index
     );
 
     const isUsedInHeldOrder = heldOrders.some(order =>
+        Array.isArray(order.items) &&
         order.items.some(item => item.productIndex === index)
     );
 
@@ -5324,48 +5340,114 @@ function deleteProduct(index){
 
     if(!confirmDelete)return;
 
-    if(editingProductIndex === index){
-    editingProductIndex = null;
-}else if(
-    editingProductIndex !== null &&
-    editingProductIndex > index
-){
-    editingProductIndex--;
-}
+    let oldProducts;
+    let oldCart;
+    let oldHeldOrders;
 
-    products.splice(index,1);
+    try{
+        oldProducts = JSON.stringify(products);
+        oldCart = JSON.stringify(cart);
+        oldHeldOrders = JSON.stringify(heldOrders);
+    }catch(error){
+        alert('Unable to prepare product deletion. No data was changed.');
+        return;
+    }
 
-    cart.forEach(item=>{
-        if(item.productIndex > index){
-            item.productIndex--;
-        }
-    });
+    const oldEditingIndex = editingProductIndex;
 
-    heldOrders.forEach(order=>{
-        order.items.forEach(item=>{
+    const oldSavedProducts =
+        localStorage.getItem('restaurantProducts');
+
+    const oldSavedHeldOrders =
+        localStorage.getItem('restaurantHeldOrders');
+
+    try{
+
+        products.splice(index, 1);
+
+        cart.forEach(item=>{
             if(item.productIndex > index){
                 item.productIndex--;
             }
         });
-    });
 
-    localStorage.setItem(
-        'restaurantProducts',
-        JSON.stringify(products)
-    );
+        heldOrders.forEach(order=>{
+            if(Array.isArray(order.items)){
+                order.items.forEach(item=>{
+                    if(item.productIndex > index){
+                        item.productIndex--;
+                    }
+                });
+            }
+        });
 
-    localStorage.setItem(
-        'restaurantHeldOrders',
-        JSON.stringify(heldOrders)
-    );
+        if(editingProductIndex === index){
+            editingProductIndex = null;
+        }else if(
+            editingProductIndex !== null &&
+            editingProductIndex > index
+        ){
+            editingProductIndex--;
+        }
+
+        localStorage.setItem(
+            'restaurantProducts',
+            JSON.stringify(products)
+        );
+
+        localStorage.setItem(
+            'restaurantHeldOrders',
+            JSON.stringify(heldOrders)
+        );
+
+    }catch(error){
+
+        try{
+            products = JSON.parse(oldProducts);
+            cart = JSON.parse(oldCart);
+            heldOrders = JSON.parse(oldHeldOrders);
+
+            editingProductIndex = oldEditingIndex;
+
+            if(oldSavedProducts === null){
+                localStorage.removeItem('restaurantProducts');
+            }else{
+                localStorage.setItem(
+                    'restaurantProducts',
+                    oldSavedProducts
+                );
+            }
+
+            if(oldSavedHeldOrders === null){
+                localStorage.removeItem('restaurantHeldOrders');
+            }else{
+                localStorage.setItem(
+                    'restaurantHeldOrders',
+                    oldSavedHeldOrders
+                );
+            }
+
+        }catch(restoreError){
+            console.error('Product deletion rollback failed:', restoreError);
+        }
+
+        console.error('Product deletion failed:', error);
+
+        alert(
+            'Product could not be deleted. Original data has been restored where possible.'
+        );
+
+        return;
+    }
 
     renderProducts();
     renderCart();
     renderHeldOrders();
     updateDashboard();
 
-    alert('Product deleted.');
+    alert('Product deleted successfully.');
 }
+
 
 function addProduct(){
 
