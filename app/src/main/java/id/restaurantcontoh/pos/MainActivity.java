@@ -1055,15 +1055,47 @@ protected void onActivityResult(
     // ON DESTROY
     // =====================================
 
-    @Override
-    protected void onDestroy() {
+   
+@Override
+protected void onDestroy() {
 
-        closePrinter();
-        closeCaptainPrinter();
+    closePrinter();
+    closeCaptainPrinter();
 
-        super.onDestroy();
+    // Tutup file chooser jika masih aktif
+    if (filePathCallback != null) {
+        filePathCallback.onReceiveValue(null);
+        filePathCallback = null;
     }
 
+    // Bersihkan WebView laporan
+    if (printWebView != null) {
+        printWebView.stopLoading();
+        printWebView.destroy();
+        printWebView = null;
+    }
+
+    // Bersihkan WebView utama
+    if (webView != null) {
+        webView.stopLoading();
+
+        if (webViewContainer != null) {
+            webViewContainer.removeView(webView);
+        }
+
+        webView.destroy();
+        webView = null;
+    }
+
+    if (webViewContainer != null) {
+        webViewContainer.removeAllViews();
+        webViewContainer = null;
+    }
+
+    backupJson = "";
+
+    super.onDestroy();
+} 
 
     // =====================================
     // BACK BUTTON
