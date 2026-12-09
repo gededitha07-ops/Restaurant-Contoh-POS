@@ -5087,6 +5087,7 @@ alert('Backup file is ready. Please save it to the Files app.');
     }
 }
    
+
 function restoreData(){
     if(sessionStorage.getItem('posRole') !== 'Owner'){
         alert('Only Owner can restore data.');
@@ -5097,117 +5098,75 @@ function restoreData(){
         return;
     }
 
-    
-// Keep the native Android restore flow
-if(
-    typeof AndroidRestore !== 'undefined' &&
-    typeof AndroidRestore.openRestorePicker === 'function'
-){
-    AndroidRestore.openRestorePicker();
-    return;
-}
-
-// Browser / Safari restore flow
-const fileInput = document.createElement('input');
-fileInput.type = 'file';
-fileInput.accept = '.json,application/json';
-fileInput.style.display = 'none';
-
-fileInput.onchange = function(){
-    const file = fileInput.files && fileInput.files[0];
-
-    if(!file){
-        fileInput.remove();
+    // Keep native Android restore flow unchanged
+    if(
+        typeof AndroidRestore !== 'undefined' &&
+        typeof AndroidRestore.openRestorePicker === 'function'
+    ){
+        AndroidRestore.openRestorePicker();
         return;
     }
 
-    if(file.size === 0){
-        fileInput.remove();
-        alert('The selected backup file is empty (0 bytes).');
-        return;
-    }
+    // Browser restore flow
+    const fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.accept = '.json,application/json';
+    fileInput.style.display = 'none';
 
-    
-const readBackupFile = async function(){
-    try{
-        let jsonText = '';
+    fileInput.onchange = async function(){
+        const file = fileInput.files && fileInput.files[0];
 
-        // Method 1: Read as ArrayBuffer
+        if(!file){
+            fileInput.remove();
+            return;
+        }
+
+        if(file.size === 0){
+            fileInput.remove();
+            alert('The selected backup file is empty (0 bytes).');
+            return;
+        }
+
         try{
-            if(
-                typeof file.arrayBuffer === 'function' &&
-                typeof TextDecoder !== 'undefined'
-            ){
-                const buffer = await file.arrayBuffer();
-                jsonText = new TextDecoder('utf-8').decode(buffer);
-            }
-        }catch(error){
-            console.warn('ArrayBuffer read failed:', error);
-        }
+            let jsonText = '';
 
-        // Method 2: Read as text
-        if(!jsonText.trim()){
-            try{
-                if(typeof file.text === 'function'){
-                    jsonText = await file.text();
-                }
-            }catch(error){
-                console.warn('File text read failed:', error);
-            }
-        }
-
-        // Method 3: FileReader fallback
-        if(!jsonText.trim()){
+            // Read file using FileReader
             jsonText = await new Promise((resolve, reject) => {
                 const reader = new FileReader();
 
                 reader.onload = function(){
-                    resolve(
-                        typeof reader.result === 'string'
-                            ? reader.result
-                            : ''
-                    );
+                    resolve(reader.result);
                 };
 
                 reader.onerror = function(){
-                    reject(new Error('FileReader failed.'));
+                    reject(new Error('Unable to read backup file.'));
                 };
 
                 reader.readAsText(file, 'UTF-8');
             });
+
+            if(
+                typeof jsonText !== 'string' ||
+                !jsonText.trim()
+            ){
+                throw new Error('Backup file is empty or unreadable.');
+            }
+
+            fileInput.remove();
+            handleRestoreJson(jsonText);
+
+        }catch(error){
+            fileInput.remove();
+
+            alert(
+                'Restore file reading failed.\n' +
+                (error.message || 'Please try again.')
+            );
         }
+    };
 
-        if(typeof jsonText !== 'string' || !jsonText.trim()){
-            throw new Error('Backup file is empty or cannot be read.');
-        }
-
-        fileInput.remove();
-        handleRestoreJson(jsonText);
-
-    }catch(error){
-        fileInput.remove();
-
-        alert(
-            'Failed to read backup file.\n' +
-            (error.message || 'Please try again.')
-        );
-    }
-};
-
-readBackupFile();
-
-    }catch(error){
-        fileInput.remove();
-        alert(
-            'Unable to open the backup file.\n' +
-            (error.message || 'Please try another file.')
-        );
-    }
-};
-
-document.body.appendChild(fileInput);
-fileInput.click();
-
+    document.body.appendChild(fileInput);
+    fileInput.click();
 }
 
 
