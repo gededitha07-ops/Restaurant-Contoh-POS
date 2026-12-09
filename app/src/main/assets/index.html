@@ -5042,17 +5042,42 @@ function backupData(){
             throw new Error('Could not create backup data.');
         }
 
-        // Check Android backup bridge
-        if(
-            typeof Android === 'undefined' ||
-            typeof Android.backupData !== 'function'
-        ){
-            alert('Backup feature is not available on this device.');
-            return;
-        }
+       
+// Android APK backup
+if(
+    typeof Android !== 'undefined' &&
+    typeof Android.backupData === 'function'
+){
+    Android.backupData(data);
+    return;
+}
 
-        Android.backupData(data);
+// Browser / Safari backup
+const blob = new Blob([data], {
+    type: 'application/json;charset=utf-8'
+});
 
+if(!blob || blob.size === 0){
+    throw new Error('Backup file could not be created.');
+}
+
+const url = URL.createObjectURL(blob);
+const link = document.createElement('a');
+const date = new Date().toISOString().replace(/[:.]/g, '-');
+
+link.href = url;
+link.download = 'Restaurant-Contoh-Backup-' + date + '.json';
+link.style.display = 'none';
+
+document.body.appendChild(link);
+link.click();
+document.body.removeChild(link);
+
+window.setTimeout(function(){
+    URL.revokeObjectURL(url);
+}, 1500);
+
+alert('Backup file is ready. Please save it to the Files app.');
     } catch(error) {
         console.error('Backup error:', error);
         alert(
