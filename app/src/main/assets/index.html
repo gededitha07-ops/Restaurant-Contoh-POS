@@ -5047,7 +5047,14 @@ try {
         'Browser backup failed: ' + error.message
     );
 }
+      } catch(error) {
+        console.error('Backup error:', error);
+        alert(
+            'Backup failed.\n' +
+            (error.message || 'Please check your application data.')
+        );
     }
+}  
 
 
 function restoreData(){
