@@ -6863,6 +6863,29 @@ if(sessionStorage.getItem('posRole')){
 }
 
 </script>
+ <script>
+// Register Service Worker only on HTTPS web hosting
+if (
+    'serviceWorker' in navigator &&
+    window.location.protocol === 'https:'
+) {
+    window.addEventListener('load', function(){
+        navigator.serviceWorker.register('./sw.js')
+            .then(function(registration){
+                console.log(
+                    'Offline mode enabled:',
+                    registration.scope
+                );
+            })
+            .catch(function(error){
+                console.error(
+                    'Offline registration failed:',
+                    error
+                );
+            });
+    });
+}
+</script>   
 </body>
 </html>
 
