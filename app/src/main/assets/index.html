@@ -5127,27 +5127,75 @@ fileInput.onchange = function(){
         return;
     }
 
-    const reader = new FileReader();
+    
+const readBackupFile = async function(){
+    try{
+        let jsonText = '';
 
-    reader.onload = function(){
-        const jsonText = reader.result;
-        fileInput.remove();
-
-        if(typeof jsonText !== 'string' || !jsonText.trim()){
-            alert('Unable to read the selected backup file.');
-            return;
+        // Method 1: Read as ArrayBuffer
+        try{
+            if(
+                typeof file.arrayBuffer === 'function' &&
+                typeof TextDecoder !== 'undefined'
+            ){
+                const buffer = await file.arrayBuffer();
+                jsonText = new TextDecoder('utf-8').decode(buffer);
+            }
+        }catch(error){
+            console.warn('ArrayBuffer read failed:', error);
         }
 
-        handleRestoreJson(jsonText);
-    };
+        // Method 2: Read as text
+        if(!jsonText.trim()){
+            try{
+                if(typeof file.text === 'function'){
+                    jsonText = await file.text();
+                }
+            }catch(error){
+                console.warn('File text read failed:', error);
+            }
+        }
 
-    reader.onerror = function(){
+        // Method 3: FileReader fallback
+        if(!jsonText.trim()){
+            jsonText = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+
+                reader.onload = function(){
+                    resolve(
+                        typeof reader.result === 'string'
+                            ? reader.result
+                            : ''
+                    );
+                };
+
+                reader.onerror = function(){
+                    reject(new Error('FileReader failed.'));
+                };
+
+                reader.readAsText(file, 'UTF-8');
+            });
+        }
+
+        if(typeof jsonText !== 'string' || !jsonText.trim()){
+            throw new Error('Backup file is empty or cannot be read.');
+        }
+
         fileInput.remove();
-        alert('Failed to read the backup file. Please try again.');
-    };
+        handleRestoreJson(jsonText);
 
-    try{
-        reader.readAsText(file, 'UTF-8');
+    }catch(error){
+        fileInput.remove();
+
+        alert(
+            'Failed to read backup file.\n' +
+            (error.message || 'Please try again.')
+        );
+    }
+};
+
+readBackupFile();
+
     }catch(error){
         fileInput.remove();
         alert(
