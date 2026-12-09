@@ -1,0 +1,10 @@
+{
+  "name": "Restaurant Contoh POS",
+  "short_name": "Restaurant POS",
+  "description": "Aplikasi kasir Restaurant Contoh",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#101a30",
+  "theme_color": "#101a30"
+}
