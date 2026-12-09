@@ -1,5 +1,4 @@
-
-const CACHE_NAME = 'restaurant-contoh-pos-v1';
+const CACHE_NAME = 'restaurant-contoh-pos-v2';
 
 const APP_FILES = [
     './',
