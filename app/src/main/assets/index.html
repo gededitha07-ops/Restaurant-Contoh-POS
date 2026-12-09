@@ -1304,6 +1304,14 @@ placeholder="Enter your PIN" inputmode="numeric">
         </button>
     </div>
     <div class="panel">
+    <div class="panel" id="demoResetPanel">
+    <h3>Prepare Website for Sale</h3>
+    <p>This will permanently clear all completed transactions, held orders, and reset the next bill number to 0001 on this browser.</p>
+    <p><strong>Products, categories, restaurant settings, PINs, and printer settings will be kept.</strong></p>
+    <button class="primary" type="button" onclick="resetDemoSalesData()">
+        Reset Transactions & Bill Number
+    </button>
+</div>    
     <h3>Backup & Restore</h3>
 
     <p>Save or restore your restaurant data.</p>
@@ -1376,6 +1384,50 @@ function logout(){
     loginScreen.style.display = 'flex';
     loginScreen.style.zIndex = '9999';
 }
+function resetDemoSalesData(){
+
+    if(sessionStorage.getItem('posRole') !== 'Owner'){
+        alert('Only Owner can reset sales data.');
+        return;
+    }
+
+    const confirmed = confirm(
+        'RESET SALES DATA?\n\n' +
+        'All completed transactions and held orders will be permanently deleted. ' +
+        'The next bill number will restart at 0001.\n\n' +
+        'Products, categories, restaurant settings, PINs, and printer settings will remain unchanged.\n\n' +
+        'Continue?'
+    );
+
+    if(!confirmed){
+        return;
+    }
+
+    try{
+
+        transactions = [];
+        heldOrders = [];
+        editingHeldOrder = null;
+
+        localStorage.setItem('restaurantTransactions', '[]');
+        localStorage.setItem('restaurantHeldOrders', '[]');
+        localStorage.removeItem('lastBillNo');
+
+        renderHeldOrders();
+        renderTransactionHistory();
+        updateDashboard();
+
+        alert(
+            'Sales data has been reset successfully.\n' +
+            'The next bill number will be 0001.'
+        );
+
+    }catch(error){
+
+        console.error('Reset sales data error:', error);
+        alert('Reset failed. Please try again and check browser storage.');
+    }
+}    
 
 function changePIN(){
         if(sessionStorage.getItem('posRole') !== 'Owner'){
