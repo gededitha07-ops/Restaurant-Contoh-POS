@@ -5097,12 +5097,69 @@ function restoreData(){
         return;
     }
 
-    if(typeof AndroidRestore === 'undefined'){
-        alert('Android Restore feature is not available.');
+    
+// Keep the native Android restore flow
+if(
+    typeof AndroidRestore !== 'undefined' &&
+    typeof AndroidRestore.openRestorePicker === 'function'
+){
+    AndroidRestore.openRestorePicker();
+    return;
+}
+
+// Browser / Safari restore flow
+const fileInput = document.createElement('input');
+fileInput.type = 'file';
+fileInput.accept = '.json,application/json';
+fileInput.style.display = 'none';
+
+fileInput.onchange = function(){
+    const file = fileInput.files && fileInput.files[0];
+
+    if(!file){
+        fileInput.remove();
         return;
     }
 
-    AndroidRestore.openRestorePicker();
+    if(file.size === 0){
+        fileInput.remove();
+        alert('The selected backup file is empty (0 bytes).');
+        return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = function(){
+        const jsonText = reader.result;
+        fileInput.remove();
+
+        if(typeof jsonText !== 'string' || !jsonText.trim()){
+            alert('Unable to read the selected backup file.');
+            return;
+        }
+
+        handleRestoreJson(jsonText);
+    };
+
+    reader.onerror = function(){
+        fileInput.remove();
+        alert('Failed to read the backup file. Please try again.');
+    };
+
+    try{
+        reader.readAsText(file, 'UTF-8');
+    }catch(error){
+        fileInput.remove();
+        alert(
+            'Unable to open the backup file.\n' +
+            (error.message || 'Please try another file.')
+        );
+    }
+};
+
+document.body.appendChild(fileInput);
+fileInput.click();
+
 }
 
 
