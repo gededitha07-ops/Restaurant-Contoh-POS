@@ -2681,106 +2681,179 @@ function reprintCaptainOrder(transaction){
 
         if(
             !transaction ||
-            typeof transaction!=='object' ||
+            typeof transaction !== 'object' ||
+            Array.isArray(transaction) ||
             !Array.isArray(transaction.items) ||
-            transaction.items.length===0
+            transaction.items.length === 0
         ){
             alert('Transaction data or order items are invalid.');
             return;
         }
 
-        const settings=JSON.parse(
+        const settings = JSON.parse(
             localStorage.getItem('restaurantSettings') || '{}'
         );
 
         if(
             !settings ||
-            typeof settings!=='object' ||
+            typeof settings !== 'object' ||
             Array.isArray(settings)
         ){
             alert('Restaurant settings data is invalid.');
             return;
         }
 
-        const restaurantName=
-            typeof settings.restaurantName==='string' &&
+        const restaurantName =
+            typeof settings.restaurantName === 'string' &&
             settings.restaurantName.trim()
                 ? settings.restaurantName.trim()
                 : 'Restaurant Name';
 
-        const orderNumber=
+        const pending = transaction.captainOrderPending;
+
+        const hasPending =
+            pending &&
+            typeof pending === 'object' &&
+            !Array.isArray(pending);
+
+        let sourceItems;
+
+        if(hasPending){
+
+            if(
+                !Array.isArray(pending.items) ||
+                pending.items.length === 0
+            ){
+                alert('Pending Captain Order items are invalid or empty.');
+                return;
+            }
+
+            sourceItems = pending.items;
+
+        }else{
+
+            sourceItems = transaction.items;
+        }
+
+        const orderNumber =
             transaction.captainOrderNo ||
             transaction.billNo ||
             transaction.id;
 
         if(
-            orderNumber===undefined ||
-            orderNumber===null ||
-            String(orderNumber).trim()===''
+            orderNumber === undefined ||
+            orderNumber === null ||
+            String(orderNumber).trim() === ''
         ){
             alert('Order number is missing.');
             return;
         }
 
-        const items=[];
+        const items = [];
 
-        for(const item of transaction.items){
+        for(const item of sourceItems){
 
             if(
                 !item ||
-                typeof item.name!=='string' ||
+                typeof item.name !== 'string' ||
                 !item.name.trim() ||
                 !Number.isFinite(Number(item.quantity)) ||
-                Number(item.quantity)<=0
+                Number(item.quantity) <= 0
             ){
                 alert('Invalid item data. Captain Order was not printed.');
                 return;
             }
 
             items.push({
-                name:item.name,
-                quantity:Number(item.quantity)
+                name: item.name.trim(),
+                quantity: Number(item.quantity),
+                note: typeof item.note === 'string'
+                    ? item.note.trim()
+                    : ''
             });
         }
 
-        let output=
+        const orderNote =
+            (
+                hasPending && typeof pending.orderNote === 'string'
+                    ? pending.orderNote
+                    : transaction.orderNote
+            ) || '';
+
+        const orderDate =
+            (hasPending && pending.date) ||
+            transaction.date;
+
+        const staff =
+            (hasPending && pending.staff) ||
+            transaction.staff ||
+            '-';
+
+        const room =
+            (hasPending && pending.room) ||
+            transaction.room ||
+            '-';
+
+        const guest =
+            (hasPending && pending.guest) ||
+            transaction.guest ||
+            '-';
+
+        const line = '--------------------------------';
+
+        let output =
             '\x1B\x40' +
             '\x1B\x61\x01' +
             restaurantName + '\n' +
             '*** CAPTAIN ORDER ***\n' +
-            '--------------------------------\n' +
+            line + '\n' +
             'Order: ' + orderNumber + '\n' +
             'Date: ' + (
-                transaction.date
-                    ? new Date(transaction.date).toLocaleString('en-GB')
+                orderDate
+                    ? new Date(orderDate).toLocaleString('en-GB')
                     : '-'
             ) + '\n' +
-            'Staff: ' + (transaction.staff || '-') + '\n' +
-            'Room: ' + (transaction.room || '-') + '\n' +
-            'Guest: ' + (transaction.guest || '-') + '\n' +
-            '--------------------------------\n' +
+            'Staff: ' + staff + '\n' +
+            'Room: ' + room + '\n' +
+            'Guest: ' + guest + '\n' +
+            line + '\n';
+
+        if(orderNote.trim()){
+
+            output +=
+                'ORDER NOTE:\n' +
+                orderNote.trim() + '\n' +
+                line + '\n';
+        }
+
+        output +=
             '\x1B\x61\x00' +
-            'ORDER ITEMS:\n\n';
+            (hasPending ? 'PENDING ITEMS:\n\n' : 'ORDER ITEMS:\n\n');
 
         items.forEach(item=>{
 
-            output+=
+            output +=
                 item.name + '\n' +
-                '   QTY: ' + item.quantity + '\n\n';
+                '   QTY: ' + item.quantity + '\n';
+
+            if(item.note){
+                output += '   NOTE: ' + item.note + '\n';
+            }
+
+            output += '\n';
         });
 
-        output+=
-            '--------------------------------\n\n\n';
+        output += line + '\n\n\n';
 
-        const result=
+        const result =
             window.AndroidPrinter.printCaptain(output);
 
-        if(result!=='PRINTED'){
+        if(result !== 'PRINTED'){
 
             alert(
                 'Captain Order printing failed:\n' +
                 (
-                    typeof result==='string'
+                    typeof result === 'string'
                         ? result
                         : 'Invalid printer response.'
                 )
@@ -2789,41 +2862,49 @@ function reprintCaptainOrder(transaction){
             return;
         }
 
-        // Update pending status only after successful printing
-        transaction.captainOrderPending=null;
+        // Clear pending status only after successful printing
+        if(hasPending){
 
-        try{
+            transaction.captainOrderPending = null;
 
-            localStorage.setItem(
-                'restaurantTransactions',
-                JSON.stringify(transactions)
-            );
+            try{
 
-        }catch(storageError){
+                localStorage.setItem(
+                    'restaurantTransactions',
+                    JSON.stringify(transactions)
+                );
 
-            console.error(
-                'Captain Order status storage error:',
-                storageError
-            );
+            }catch(storageError){
 
-            alert(
-                'Captain Order was printed successfully, but its print status could not be saved.'
-            );
+                console.error(
+                    'Captain Order status storage error:',
+                    storageError
+                );
 
-            return;
+                alert(
+                    'Captain Order was printed successfully, but its print status could not be saved.'
+                );
+
+                return;
+            }
         }
 
-        alert('Captain Order reprinted successfully!');
+        alert(
+            hasPending
+                ? 'Pending Captain Order reprinted successfully!'
+                : 'Captain Order reprinted successfully!'
+        );
 
     }catch(error){
 
-        console.error('Captain Order reprint error:',error);
+        console.error('Captain Order reprint error:', error);
 
         alert(
             'Unable to reprint Captain Order. Please check transaction data and printer connection.'
         );
     }
 }
+
 
 
 function reprintPaymentReceipt(transaction){
