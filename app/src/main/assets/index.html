@@ -7124,10 +7124,13 @@ newItems.push({
             'Room: ' + (order.room || '-') + '\n' +
             'Guest: ' + (order.guest || '-') + '\n' +
 '--------------------------------\n' +
-(order.orderNote && order.orderNote.trim()
-    ? 'ORDER NOTE:\n' + order.orderNote.trim() + '\n' +
-      '--------------------------------\n'
-    : '') +
+(
+    typeof order.orderNote === 'string' &&
+    order.orderNote.trim()
+        ? 'ORDER NOTE:\n' + order.orderNote.trim() + '\n' +
+          '--------------------------------\n'
+        : ''
+) +
             '\x1B\x61\x00' +
             'NEW ITEMS:\n\n';
 
