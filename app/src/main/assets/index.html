@@ -2773,12 +2773,15 @@ function reprintCaptainOrder(transaction){
             });
         }
 
-        const orderNote =
-            (
-                hasPending && typeof pending.orderNote === 'string'
-                    ? pending.orderNote
-                    : transaction.orderNote
-            ) || '';
+        const orderNote = String(
+    hasPending && typeof pending.orderNote === 'string'
+        ? pending.orderNote
+        : (
+            typeof transaction.orderNote === 'string'
+                ? transaction.orderNote
+                : ''
+        )
+).trim();
 
         const orderDate =
             (hasPending && pending.date) ||
