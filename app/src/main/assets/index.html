@@ -4445,7 +4445,13 @@ function printReceipt(transaction){
                     .totals strong{text-align:right;overflow-wrap:anywhere;}
                     .grand-total{display:flex;justify-content:space-between;align-items:center;gap:4px;background:#222;color:white;padding:9px 7px;margin:9px 0;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
                     .grand-total span{font-size:10px;font-weight:bold;}
-                    .grand-total strong{font-size:13px;text-align:right;}
+                    .grand-total strong{
+    font-size:14px;
+    font-weight:900 !important;
+    text-align:right;
+    text-shadow:0 0 0 currentColor;
+    -webkit-text-stroke:0.25px currentColor;
+}
                     .payment{border-bottom:1px dashed #999;padding-bottom:8px;}
                     .payment strong{text-align:right;overflow-wrap:anywhere;}
                     .footer{text-align:center;margin-top:30mm;padding:5px 0 10px;display:block;width:100%;min-height:25px;overflow:visible;page-break-inside:avoid;break-inside:avoid;}
@@ -4669,8 +4675,10 @@ function printBluetoothReceipt(transaction){
             output+=line+'\n';
 
             output+='\x1B\x45\x01';
-            output+='GRAND TOTAL: Rp '+money(transaction.total)+'\n';
-            output+='\x1B\x45\x00';
+output+='\x1B\x47\x01';
+output+='GRAND TOTAL: Rp '+money(transaction.total)+'\n';
+output+='\x1B\x47\x00';
+output+='\x1B\x45\x00';
 
             output+='Payment: '+
                 (transaction.paymentMethod||'-')+'\n';
