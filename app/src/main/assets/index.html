@@ -3363,23 +3363,32 @@ captainOrder.orderNote = orderNote;
                     (currentMap[index] || 0) + quantity;
             });
 
-            const pendingItems = [];
+            
+const pendingItems = [];
 
-            Object.keys(currentMap).forEach(key=>{
+Object.keys(currentMap).forEach(key=>{
 
-                const difference =
-                    currentMap[key] - (printedMap[key] || 0);
+    const difference =
+        currentMap[key] - (printedMap[key] || 0);
 
-                const product = products[Number(key)];
+    const product = products[Number(key)];
 
-                if(difference > 0 && product){
+    const currentItem = cart.find(
+        item => Number(item.productIndex) === Number(key)
+    );
 
-                    pendingItems.push({
-                        name: product.name,
-                        quantity: difference
-                    });
-                }
-            });
+    if(difference > 0 && product){
+
+        pendingItems.push({
+            name: product.name,
+            quantity: difference,
+            note: currentItem && typeof currentItem.note === 'string'
+                ? currentItem.note.trim()
+                : ''
+        });
+    }
+});
+
 
             captainPendingData = {
                 orderNo: captainOrder.orderNo || captainOrder.id,
