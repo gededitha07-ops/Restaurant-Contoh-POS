@@ -976,12 +976,23 @@ placeholder="Enter your PIN" inputmode="numeric">
 
 <div class="panel">
     <h3>Order Cart</h3>
+<div id="orderCart">
+    No items added yet.
+</div>
 
-    <div id="orderCart">
-        No items added yet.
-    </div>
+<label for="orderNote" style="display:block;margin-top:15px">
+    Order Note
+</label>
 
-    <hr>
+<textarea
+    id="orderNote"
+    rows="3"
+    placeholder="Enter notes for the entire order..."
+    style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #ccc;border-radius:6px;font-size:14px;resize:vertical">
+</textarea>
+
+<hr>
+    
 
     <div style="display:flex;justify-content:space-between">
         <strong>Total</strong>
@@ -2005,10 +2016,17 @@ function addToCart(index){
 
     if(existing){
         existing.quantity = requestedQuantity;
+
+        // Pertahankan catatan item yang sudah ada
+        if(typeof existing.note !== 'string'){
+            existing.note = '';
+        }
+
     }else{
         cart.push({
             productIndex: index,
-            quantity: 1
+            quantity: 1,
+            note: ''
         });
     }
 
@@ -2036,6 +2054,10 @@ function renderCart(){
         const subtotal=Number(product.price)*item.quantity;
         total+=subtotal;
 
+        if(typeof item.note !== 'string'){
+            item.note='';
+        }
+
         const row=document.createElement('div');
         row.style.padding='12px 0';
         row.style.borderBottom='1px solid #eee';
@@ -2045,6 +2067,24 @@ function renderCart(){
 
         const price=document.createElement('p');
         price.textContent='Rp '+subtotal.toLocaleString('id-ID');
+
+        // Item Note
+        const note=document.createElement('textarea');
+        note.value=item.note;
+        note.placeholder='Add note for this item...';
+        note.rows=2;
+        note.style.width='100%';
+        note.style.boxSizing='border-box';
+        note.style.margin='8px 0';
+        note.style.padding='8px';
+        note.style.border='1px solid #ccc';
+        note.style.borderRadius='6px';
+        note.style.fontSize='13px';
+        note.style.resize='vertical';
+
+        note.addEventListener('input',()=>{
+            item.note=note.value;
+        });
 
         const minus=document.createElement('button');
         minus.textContent='-';
@@ -2061,12 +2101,22 @@ function renderCart(){
         remove.textContent='Remove';
         remove.onclick=()=>removeCartItem(index);
 
-        row.append(name,price,minus,quantity,plus,remove);
+        row.append(
+            name,
+            price,
+            note,
+            minus,
+            quantity,
+            plus,
+            remove
+        );
+
         cartBox.appendChild(row);
     });
 
     totalBox.textContent='Rp '+total.toLocaleString('id-ID');
 }
+
 
 
 function changeQuantity(index, amount){
@@ -2161,8 +2211,9 @@ function holdOrder(){
     const staffInput=document.getElementById('orderStaffName');
     const roomInput=document.getElementById('orderRoomNumber');
     const guestInput=document.getElementById('orderGuestName');
+    const orderNoteInput=document.getElementById('orderNote');
 
-    if(!staffInput || !roomInput || !guestInput){
+    if(!staffInput || !roomInput || !guestInput || !orderNoteInput){
         alert('Order form is unavailable. Please refresh the application.');
         return;
     }
@@ -2170,6 +2221,7 @@ function holdOrder(){
     const staff=staffInput.value.trim();
     const room=roomInput.value.trim();
     const guest=guestInput.value.trim();
+    const orderNote=orderNoteInput.value.trim();
 
     if(!staff){
         alert('Please enter Staff Name.');
@@ -2196,9 +2248,10 @@ function holdOrder(){
         }
 
         newItems.push({
-            productIndex:productIndex,
-            quantity:quantity
-        });
+    productIndex:productIndex,
+    quantity:quantity,
+    note:typeof item.note==='string' ? item.note : ''
+});
     }
 
     let nextHeldOrders;
@@ -2231,6 +2284,7 @@ function holdOrder(){
             order.staff=staff;
             order.room=room;
             order.guest=guest;
+            order.orderNote=orderNote;
 
         }else{
 
@@ -2243,9 +2297,10 @@ function holdOrder(){
                 billNo:billNumber,
                 orderNo:billNumber,
                 staff:staff,
-                room:room,
-                guest:guest,
-                items:[],
+room:room,
+guest:guest,
+orderNote:orderNote,
+items:[],
                 captainPrintedItems:[],
                 date:new Date().toLocaleString('en-GB')
             };
@@ -2348,6 +2403,7 @@ function holdOrder(){
     staffInput.value='';
     roomInput.value='';
     guestInput.value='';
+    orderNoteInput.value='';
 
     if(printResult==='PRINTED' && printStatusSaved){
 
@@ -2473,6 +2529,46 @@ function renderHeldOrders(){
             items.textContent=itemDescriptions.join(', ');
         }
 
+        
+        // Display Order Note
+        const orderNote=document.createElement('p');
+
+        orderNote.textContent=
+            'Order Note: '+(order.orderNote || '-');
+
+        orderNote.style.whiteSpace='pre-wrap';
+
+        // Display Item Notes
+        const itemNotes=document.createElement('div');
+
+        if(Array.isArray(order.items)){
+
+            order.items.forEach(item=>{
+
+                if(
+                    !item ||
+                    typeof item!=='object' ||
+                    typeof item.note!=='string' ||
+                    !item.note.trim()
+                ){
+                    return;
+                }
+
+                const product=products[Number(item.productIndex)];
+
+                const note=document.createElement('p');
+
+                note.textContent=
+                    (product ? product.name : 'Unavailable product')+
+                    ' — Note: '+item.note;
+
+                note.style.whiteSpace='pre-wrap';
+                note.style.margin='4px 0';
+
+                itemNotes.appendChild(note);
+            });
+        }
+
         const resume=document.createElement('button');
 
         resume.className='primary';
@@ -2486,12 +2582,14 @@ function renderHeldOrders(){
         remove.onclick=()=>deleteHeldOrder(index);
 
         panel.append(
-            title,
-            details,
-            items,
-            resume,
-            remove
-        );
+    title,
+    details,
+    items,
+    orderNote,
+    itemNotes,
+    resume,
+    remove
+);
 
         list.appendChild(panel);
     });
@@ -2787,8 +2885,9 @@ function resumeHeldOrder(index){
     const staffInput=document.getElementById('orderStaffName');
     const roomInput=document.getElementById('orderRoomNumber');
     const guestInput=document.getElementById('orderGuestName');
+    const orderNoteInput=document.getElementById('orderNote');
 
-    if(!staffInput || !roomInput || !guestInput){
+    if(!staffInput || !roomInput || !guestInput || !orderNoteInput){
         alert('Order form is unavailable. Please refresh the application.');
         return;
     }
@@ -2820,9 +2919,10 @@ function resumeHeldOrder(index){
         }
 
         resumedItems.push({
-            productIndex:productIndex,
-            quantity:quantity
-        });
+    productIndex:productIndex,
+    quantity:quantity,
+    note:typeof item.note==='string' ? item.note : ''
+});
     }
 
     const orderButton=document.querySelector(
@@ -2843,7 +2943,8 @@ function resumeHeldOrder(index){
     staffInput.value=order.staff || '';
     roomInput.value=order.room || '';
     guestInput.value=order.guest || '';
-
+orderNoteInput.value=
+    typeof order.orderNote==='string' ? order.orderNote : '';
     renderCart();
 
     showPage('orders',orderButton);
@@ -3008,9 +3109,10 @@ function completePayment(){
     const staffInput = document.getElementById('orderStaffName');
     const roomInput = document.getElementById('orderRoomNumber');
     const guestInput = document.getElementById('orderGuestName');
-    const methodInput = document.getElementById('paymentMethod');
+const orderNoteInput = document.getElementById('orderNote');
+const methodInput = document.getElementById('paymentMethod');
 
-    if(!staffInput || !roomInput || !guestInput || !methodInput){
+    if(!staffInput || !roomInput || !guestInput || !orderNoteInput || !methodInput){
         alert('Payment form is incomplete. Please refresh the application.');
         return;
     }
@@ -3018,7 +3120,8 @@ function completePayment(){
     const staff = staffInput.value.trim();
     const room = roomInput.value.trim();
     const guest = guestInput.value.trim();
-    const method = methodInput.value;
+const orderNote = orderNoteInput.value.trim();
+const method = methodInput.value;
 
     if(!staff){
         alert('Please enter Staff Name.');
@@ -3093,13 +3196,14 @@ function completePayment(){
             alert('Order total is too large.');
             return;
         }
-
-        items.push({
-            name: product.name,
-            price: itemPrice,
-            quantity: itemQuantity,
-            subtotal: itemSubtotal
-        });
+items.push({
+    name: product.name,
+    price: itemPrice,
+    quantity: itemQuantity,
+    subtotal: itemSubtotal,
+    note: typeof item.note === 'string' ? item.note.trim() : ''
+});
+       
     }
 
     // Validate restaurant settings
@@ -3184,13 +3288,15 @@ function completePayment(){
     if(captainOrder){
 
         captainOrder.items = cart.map(item => ({
-            productIndex: item.productIndex,
-            quantity: Number(item.quantity)
-        }));
+    productIndex: item.productIndex,
+    quantity: Number(item.quantity),
+    note: typeof item.note === 'string' ? item.note : ''
+}));
 
-        captainOrder.staff = staff;
-        captainOrder.room = room;
-        captainOrder.guest = guest;
+captainOrder.staff = staff;
+captainOrder.room = room;
+captainOrder.guest = guest;
+captainOrder.orderNote = orderNote;
 
         try{
 
@@ -3280,9 +3386,10 @@ function completePayment(){
                 date: captainOrder.date,
                 staff: staff,
                 room: room,
-                guest: guest,
-                items: pendingItems,
-                status: 'PENDING'
+               guest: guest,
+orderNote: orderNote,
+items: pendingItems,
+status: 'PENDING' 
             };
         }
     }
@@ -3395,8 +3502,9 @@ function completePayment(){
         staff: staff,
         room: room,
         guest: guest,
-        items: items,
-        subtotal: subtotal,
+orderNote: orderNote,
+items: items,
+subtotal: subtotal,
         taxRate: taxRate,
         serviceRate: serviceRate,
         tax: tax,
@@ -3509,6 +3617,7 @@ function completePayment(){
     staffInput.value = '';
     roomInput.value = '';
     guestInput.value = '';
+    orderNoteInput.value = '';
 
     document.getElementById('paymentSection').style.display = 'none';
 
@@ -4329,11 +4438,20 @@ function printReceipt(transaction){
         const serviceRate = numberValue(transaction.serviceRate);
 
         const receiptItems = validItems.map(item => ({
-            name: escapeHTML(item.name),
-            quantity: numberValue(item.quantity),
-            price: numberValue(item.price),
-            subtotal: numberValue(item.subtotal)
-        }));
+    name: escapeHTML(item.name),
+    quantity: numberValue(item.quantity),
+    price: numberValue(item.price),
+    subtotal: numberValue(item.subtotal),
+    note: escapeHTML(
+        typeof item.note === 'string' ? item.note.trim() : ''
+    )
+}));
+
+const orderNote = escapeHTML(
+    typeof transaction.orderNote === 'string'
+        ? transaction.orderNote.trim()
+        : ''
+);
 
         function receiptCopy(title){
             return `
@@ -4358,23 +4476,36 @@ function printReceipt(transaction){
                         <strong>${billNo}</strong>
                     </div>
 
-                    <div class="info">
-                        <div><span>Date</span><strong>${date}</strong></div>
-                        <div><span>Staff</span><strong>${staff}</strong></div>
-                        <div><span>Room</span><strong>${room}</strong></div>
-                        <div><span>Guest</span><strong>${guest}</strong></div>
-                    </div>
+                   <div class="info">
+    <div><span>Date</span><strong>${date}</strong></div>
+    <div><span>Staff</span><strong>${staff}</strong></div>
+    <div><span>Room</span><strong>${room}</strong></div>
+    <div><span>Guest</span><strong>${guest}</strong></div>
+</div>
 
-                    <div class="section-title">ORDER DETAILS</div>
+${orderNote ? `
+    <div class="receipt-note">
+        <strong>ORDER NOTE:</strong>
+        <div>${orderNote}</div>
+    </div>
+` : ''}
+
+<div class="section-title">ORDER DETAILS</div>
 
                     <div class="items">
                         ${receiptItems.map(item => `
                             <div class="item">
                                 <strong>${item.name}</strong>
-                                <div class="item-detail">
-                                    <span>${item.quantity} x ${money(item.price)}</span>
-                                    <strong>${money(item.subtotal)}</strong>
-                                </div>
+                              <div class="item-detail">
+    <span>${item.quantity} x ${money(item.price)}</span>
+    <strong>${money(item.subtotal)}</strong>
+</div>
+
+${item.note ? `
+    <div class="item-note">
+        Note: ${item.note}
+    </div>
+` : ''} 
                             </div>
                         `).join('')}
                     </div>
@@ -4440,6 +4571,28 @@ function printReceipt(transaction){
                     .section-title{font-size:10px;font-weight:bold;margin:11px 0 6px;letter-spacing:1px;}
                     .item{border-bottom:1px dashed #ccc;padding:6px 0;font-size:10px;overflow-wrap:anywhere;}
                     .item-detail{display:flex;justify-content:space-between;gap:4px;margin-top:4px;color:#555;}
+                    .receipt-note{
+    border:1px dashed #999;
+    padding:7px;
+    margin:8px 0;
+    font-size:10px;
+    white-space:pre-wrap;
+    overflow-wrap:anywhere;
+}
+
+.receipt-note strong{
+    display:block;
+    margin-bottom:4px;
+}
+
+.item-note{
+    font-size:9px;
+    margin-top:4px;
+    padding-left:5px;
+    white-space:pre-wrap;
+    overflow-wrap:anywhere;
+    color:#444;
+}
                     .item-detail strong{text-align:right;}
                     .totals{padding-top:7px;}
                     .totals strong{text-align:right;overflow-wrap:anywhere;}
@@ -4592,15 +4745,19 @@ function printBluetoothReceipt(transaction){
                 alert('Invalid transaction item data.');
                 return;
             }
-
-            items.push({
-                name:item.name,
-                quantity:Number(item.quantity),
-                price:Number(item.price)||0,
-                subtotal:Number(item.subtotal)||0
-            });
+items.push({
+    name:item.name,
+    quantity:Number(item.quantity),
+    price:Number(item.price)||0,
+    subtotal:Number(item.subtotal)||0,
+    note:typeof item.note==='string' ? item.note.trim() : ''
+});
+           
         }
-
+const orderNote =
+    typeof transaction.orderNote === 'string'
+        ? transaction.orderNote.trim()
+        : '';
         const line=width==='58'
             ? '--------------------------------'
             : '------------------------------------------------';
@@ -4642,10 +4799,16 @@ function printBluetoothReceipt(transaction){
 
             output+='Staff: '+(transaction.staff||'-')+'\n';
             output+='Room: '+(transaction.room||'-')+'\n';
-            output+='Guest: '+(transaction.guest||'-')+'\n';
+            
+output+='Guest: '+(transaction.guest||'-')+'\n';
 
-            output+=line+'\n';
+if(orderNote){
+    output+=line+'\n';
+    output+='ORDER NOTE:\n';
+    output+=orderNote+'\n';
+}
 
+output+=line+'\n';
             items.forEach(item=>{
 
                 output+=item.name+'\n';
@@ -4657,6 +4820,9 @@ function printBluetoothReceipt(transaction){
                 output+='\x1B\x61\x02';
                 output+='Rp '+money(item.subtotal)+'\n';
                 output+='\x1B\x61\x00';
+                if(item.note){
+    output+='NOTE: '+item.note+'\n';
+}
             });
 
             output+=line+'\n';
@@ -6801,11 +6967,18 @@ function printCaptainOrderDelta(order){
                     throw new Error('Product data is missing.');
                 }
 
-                newItems.push({
-                    productIndex: Number(key),
-                    quantity: difference,
-                    name: product.name
-                });
+                const currentItem = current.find(
+    item => Number(item.productIndex) === Number(key)
+);
+
+newItems.push({
+    productIndex: Number(key),
+    quantity: difference,
+    name: product.name,
+    note: currentItem && typeof currentItem.note === 'string'
+        ? currentItem.note.trim()
+        : ''
+});
             }
         });
 
@@ -6857,17 +7030,27 @@ function printCaptainOrderDelta(order){
             'Staff: ' + (order.staff || '-') + '\n' +
             'Room: ' + (order.room || '-') + '\n' +
             'Guest: ' + (order.guest || '-') + '\n' +
-            '--------------------------------\n' +
+'--------------------------------\n' +
+(order.orderNote && order.orderNote.trim()
+    ? 'ORDER NOTE:\n' + order.orderNote.trim() + '\n' +
+      '--------------------------------\n'
+    : '') +
             '\x1B\x61\x00' +
             'NEW ITEMS:\n\n';
 
-        newItems.forEach(item=>{
+      
+newItems.forEach(item=>{
 
-            output +=
-                item.name + '\n' +
-                '   QTY: ' + item.quantity + '\n\n';
-        });
+    output +=
+        item.name + '\n' +
+        '   QTY: ' + item.quantity + '\n';
 
+    if(item.note){
+        output += '   NOTE: ' + item.note + '\n';
+    }
+
+    output += '\n';
+});
         output +=
             '--------------------------------\n\n\n';
 
